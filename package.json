@@ -8,8 +8,8 @@
   },
   "scripts": {
     "start": "node server.js",
-    "dev": "dotenv -e .env.development -- nodemon server.js",
-    "dev:safe": "node scripts/kill-port.js && dotenv -e .env.development -- nodemon server.js",
+    "dev": "nodemon server.js",
+    "dev:safe": "node scripts/kill-port.js && nodemon server.js",
     "check": "node scripts/check-env.js",
     "test": "node --test tests/*.test.js",
     "test:all": "node --test --test-concurrency=1 tests/*.test.js tests/integration/*.test.js",

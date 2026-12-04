@@ -1,0 +1,245 @@
+/* ============================================================
+   Páginas internas (contato, 404, legal) — Mente Serena
+   Depende das variáveis de home.css (.home-page)
+   ============================================================ */
+
+.pagina-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.pagina-main {
+  flex: 1;
+  width: min(100% - 2.5rem, 52rem);
+  padding-block: clamp(2rem, 5vw, 3.5rem);
+}
+
+.pagina-main h1 {
+  font-size: clamp(1.6rem, 3.5vw, 2.2rem);
+  margin-block-end: .5rem;
+}
+
+.pagina-lead {
+  color: var(--color-muted);
+  margin-block-end: 1.75rem;
+}
+
+.pagina-card,
+.pagina-form {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: clamp(1.25rem, 3vw, 2rem);
+}
+
+.pagina-form {
+  display: grid;
+  gap: 1.1rem;
+  margin-block-end: 1.5rem;
+}
+
+.pagina-field {
+  display: grid;
+  gap: .35rem;
+}
+
+.pagina-field label {
+  font-size: .875rem;
+  font-weight: 600;
+}
+
+.pagina-field input,
+.pagina-field select,
+.pagina-field textarea {
+  width: 100%;
+  min-height: 46px;
+  padding: .65rem .85rem;
+  border: 1px solid var(--color-border);
+  border-radius: .6rem;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-size: .95rem;
+}
+
+.pagina-field textarea {
+  min-height: 9rem;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.pagina-field input:focus-visible,
+.pagina-field select:focus-visible,
+.pagina-field textarea:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.pagina-honeypot {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.pagina-feedback {
+  border-radius: .6rem;
+  padding: .8rem 1rem;
+  font-size: .9rem;
+  margin-block-end: 1.25rem;
+  border: 1px solid transparent;
+}
+
+.pagina-feedback--error {
+  background: #fdecec;
+  border-color: #f5b5b5;
+  color: #8f1d1d;
+}
+
+.pagina-feedback--success {
+  background: #e7f7ee;
+  border-color: #a7e0c1;
+  color: #14603a;
+}
+
+.pagina-feedback--info {
+  background: #eef4fb;
+  border-color: #b9d2ee;
+  color: #1c4b7a;
+}
+
+.pagina-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  min-height: 46px;
+  padding: .65rem 1.25rem;
+  border-radius: .6rem;
+  border: 1px solid transparent;
+  font: inherit;
+  font-size: .95rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.pagina-btn:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+.pagina-btn--primary {
+  background: var(--color-button);
+  color: #fff;
+}
+
+.pagina-btn--primary:hover:not(:disabled) {
+  background: var(--color-button-hover);
+}
+
+.pagina-btn--whatsapp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55rem;
+  background: #1fa855;
+  color: #fff;
+  box-shadow: 0 1px 2px rgb(31 168 85 / 24%), 0 4px 12px rgb(31 168 85 / 16%);
+  transition: background-color .2s ease, box-shadow .2s ease, transform .12s ease;
+}
+
+.pagina-btn--whatsapp:hover {
+  background: #178a45;
+  box-shadow: 0 2px 4px rgb(31 168 85 / 28%), 0 8px 20px rgb(31 168 85 / 22%);
+}
+
+.pagina-btn--whatsapp:active {
+  transform: translateY(1px);
+}
+
+.pagina-btn__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.pagina-aside {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: clamp(1.25rem, 3vw, 1.75rem);
+}
+
+.pagina-aside h2 {
+  font-size: 1.1rem;
+  margin-block-end: .75rem;
+}
+
+.pagina-aside p {
+  color: var(--color-muted);
+  font-size: .92rem;
+  margin-block-end: .75rem;
+}
+
+.pagina-aside a:not(.pagina-btn) {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.pagina-summary {
+  display: grid;
+  gap: .4rem;
+  margin-block: 1rem 1.5rem;
+  padding-inline-start: 1.25rem;
+  font-size: .92rem;
+  color: var(--color-muted);
+}
+
+.pagina-summary strong {
+  color: var(--color-text);
+}
+
+.pagina-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+  margin-block-start: 1.5rem;
+}
+
+#order-id-display {
+  margin-block-start: 1rem;
+  font-size: .92rem;
+  color: var(--color-muted);
+}
+
+.pagina-error {
+  text-align: center;
+  padding-block: clamp(3rem, 10vw, 6rem);
+}
+
+.pagina-error__code {
+  font-size: clamp(3rem, 12vw, 6rem);
+  font-weight: 800;
+  line-height: 1;
+  color: var(--color-accent);
+  letter-spacing: -.05em;
+}
+
+.pagina-error h1 {
+  margin-block: 1rem .5rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
