@@ -1,3 +1,5 @@
+const SubscriptionModel = require('../models/SubscriptionModel');
+
 async function initializeCoursesDatabase(pool) {
     await pool.query(`CREATE TABLE IF NOT EXISTS usuarios (
         id INT AUTO_INCREMENT PRIMARY KEY,
@@ -83,6 +85,51 @@ async function initializeCoursesDatabase(pool) {
         INDEX idx_audit_usuario (usuario_id),
         INDEX idx_audit_acao (acao)
     )`);
+
+    // ─── Progresso do aluno por aula ────────────────────────────────────────
+    await pool.query(`CREATE TABLE IF NOT EXISTS progresso_aulas (
+        id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        usuario_id INT NOT NULL,
+        aula_id VARCHAR(64) NOT NULL,
+        modulo_id INT NOT NULL,
+        concluida BOOLEAN NOT NULL DEFAULT FALSE,
+        segundos_assistidos INT NOT NULL DEFAULT 0,
+        concluida_em TIMESTAMP NULL DEFAULT NULL,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE KEY uk_progresso_usuario_aula (usuario_id, aula_id),
+        INDEX idx_progresso_modulo (modulo_id),
+        INDEX idx_progresso_concluida (concluida)
+    )`);
+
+    // ─── Histórico de revisão de aulas ──────────────────────────────────────
+    await pool.query(`CREATE TABLE IF NOT EXISTS revisoes_aulas (
+        id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        aula_id INT NOT NULL,
+        revisor_id INT NOT NULL,
+        status_anterior VARCHAR(30),
+        status_novo VARCHAR(30) NOT NULL,
+        comentario TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_revisao_aula (aula_id),
+        INDEX idx_revisao_revisor (revisor_id)
+    )`);
+
+    // ─── Mensagens do formulário de contato ─────────────────────────────────
+    await pool.query(`CREATE TABLE IF NOT EXISTS mensagens_contato (
+        id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        nome VARCHAR(120) NOT NULL,
+        email VARCHAR(254) NOT NULL,
+        assunto VARCHAR(40) NOT NULL,
+        mensagem TEXT NOT NULL,
+        ip VARCHAR(45),
+        respondida BOOLEAN NOT NULL DEFAULT FALSE,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_contato_email (email),
+        INDEX idx_contato_respondida (respondida)
+    )`);
+
+    await SubscriptionModel.ensureTables(pool);
 }
 
 module.exports = { initializeCoursesDatabase };

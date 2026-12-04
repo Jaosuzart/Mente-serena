@@ -1,5 +1,30 @@
-﻿const https = require('https');
+const fs = require('node:fs');
+const path = require('node:path');
+const dotenv = require('dotenv');
+const https = require('https');
 const crypto = require('crypto');
+
+const TEST_ENV_PATH = path.join(__dirname, '.env.test.local');
+
+function loadTestEnvironment() {
+    if (!fs.existsSync(TEST_ENV_PATH)) {
+        throw new Error('Crie .env.test.local com credenciais e comprador de teste antes de executar. Nenhum pagamento foi enviado.');
+    }
+
+    const env = dotenv.parse(fs.readFileSync(TEST_ENV_PATH));
+
+    if (!env.MP_ACCESS_TOKEN || !env.MP_ACCESS_TOKEN.startsWith('TEST-')) {
+        throw new Error('MP_ACCESS_TOKEN em .env.test.local precisa ser uma credencial TEST-. Nenhum pagamento foi enviado.');
+    }
+    if (!env.MP_PUBLIC_KEY || !env.MP_PUBLIC_KEY.startsWith('TEST-')) {
+        throw new Error('MP_PUBLIC_KEY em .env.test.local precisa ser uma credencial TEST-. Nenhum pagamento foi enviado.');
+    }
+    if (!env.MP_TEST_BUYER_EMAIL || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(env.MP_TEST_BUYER_EMAIL)) {
+        throw new Error('Configure MP_TEST_BUYER_EMAIL com o email da conta compradora de teste. Nenhum pagamento foi enviado.');
+    }
+
+    return env;
+}
 
 function makeRequest(options, data) {
     return new Promise((resolve, reject) => {
@@ -15,35 +40,41 @@ function makeRequest(options, data) {
 }
 
 async function main() {
-    const prodToken = 'APP_USR-538462796188265-111010-c9d72a781da1d3b6b6dde6b603e05665-3833257728';
-    const publicKey = 'APP_USR-08ab9a0d-95b8-4851-914f-412975bc672f';
-        const cardRes = await makeRequest({
+    const env = loadTestEnvironment();
+    const accessToken = env.MP_ACCESS_TOKEN;
+    const publicKey = env.MP_PUBLIC_KEY;
+
+    const cardRes = await makeRequest({
         hostname: 'api.mercadopago.com',
-        path: `/v1/card_tokens?public_key=${publicKey}`,
+        path: `/v1/card_tokens?public_key=${encodeURIComponent(publicKey)}`,
         method: 'POST',
         headers: { 'Content-Type': 'application/json' }
     }, {
-        card_number: '4235647728025682',
-        expiration_month: 11,
-        expiration_year: 2030,
-        security_code: '123',
+        card_number: env.MP_TEST_CARD_NUMBER || '4235647728025682',
+        expiration_month: Number(env.MP_TEST_CARD_EXP_MONTH || 11),
+        expiration_year: Number(env.MP_TEST_CARD_EXP_YEAR || 2030),
+        security_code: env.MP_TEST_CARD_CVV || '123',
         cardholder: {
-            name: 'APRO',
-            identification: { type: 'CPF', number: '12345678909' }
+            name: env.MP_TEST_CARD_HOLDER || 'APRO',
+            identification: { type: 'CPF', number: env.MP_TEST_CPF || '12345678909' }
         }
     });
-    
+
     const tokenId = cardRes.body.id;
-    console.log('Card token:', tokenId);
-    
+    if (cardRes.status < 200 || cardRes.status >= 300 || !tokenId) {
+        throw new Error(`Falha ao tokenizar cartão: ${JSON.stringify(cardRes.body)}`);
+    }
+
     const orderId = crypto.randomUUID();
-        const payRes = await makeRequest({
+    const payerEmail = env.MP_TEST_BUYER_EMAIL.trim().toLowerCase();
+
+    const payRes = await makeRequest({
         hostname: 'api.mercadopago.com',
         path: '/v1/payments',
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${prodToken}`,
+            'Authorization': `Bearer ${accessToken}`,
             'X-Idempotency-Key': crypto.randomUUID()
         }
     }, {
@@ -54,10 +85,10 @@ async function main() {
         payment_method_id: 'visa',
         statement_descriptor: 'MENTESERENA',
         payer: {
-            email: 'joaomarcelosuzartcastro@gmail.com',
-            first_name: 'Joao',
-            last_name: 'Silva',
-            identification: { type: 'CPF', number: '12345678909' },
+            email: payerEmail,
+            first_name: 'Teste',
+            last_name: 'Comprador',
+            identification: { type: 'CPF', number: env.MP_TEST_CPF || '12345678909' },
             address: {
                 zip_code: '40110040',
                 street_name: 'Rua Teste',
@@ -76,27 +107,36 @@ async function main() {
                 unit_price: 5.00
             }],
             payer: {
-                first_name: 'Joao',
-                last_name: 'Silva',
+                first_name: 'Teste',
+                last_name: 'Comprador',
                 registration_date: '2026-01-01T00:00:00.000-03:00'
             }
         }
     });
-    
-    console.log('\nPayment Status:', payRes.status);
-    console.log('Payment ID:', payRes.body.id);
+
+    if (payRes.status < 200 || payRes.status >= 300 || !payRes.body.id) {
+        throw new Error(`Mercado Pago recusou o pagamento de teste (HTTP ${payRes.status}): ${payRes.body.message || payRes.body.status_detail || 'resposta inválida'}`);
+    }
+
+    console.log('\nHTTP Status:', payRes.status);
+    console.log('Payment ID (MP):', payRes.body.id);
     console.log('Status:', payRes.body.status);
     console.log('Status Detail:', payRes.body.status_detail);
-    console.log('External Reference:', payRes.body.external_reference);
-    console.log('Order ID (MP):', payRes.body.order?.id);
+    console.log('SaaS order_id (external_reference):', payRes.body.external_reference || orderId);
+    console.log('Merchant Order ID (MP order.id):', payRes.body.order?.id ?? 'N/A');
     console.log('Date:', payRes.body.date_created);
-    
+
     if (payRes.body.status === 'approved') {
         console.log('\n✅ PAGAMENTO APROVADO!');
-        console.log('Order ID para usar:', payRes.body.order?.id || payRes.body.id);
+        console.log('order_id do SaaS (usar em sucesso.html / aulas.html):', payRes.body.external_reference || orderId);
+        console.log('payment_id do Mercado Pago:', payRes.body.id);
     } else {
-        console.log('\nFull response:', JSON.stringify(payRes.body, null, 2));
+        console.log('\n⚠️ Pagamento não aprovado:', payRes.body.status_detail || payRes.body.message);
+        console.log('Observação: cartões de teste exigem credenciais de teste (TEST-...) ou comprador de teste homologado.');
     }
 }
 
-main().catch(console.error);
+main().catch(error => {
+    console.error(error.message);
+    process.exitCode = 1;
+});

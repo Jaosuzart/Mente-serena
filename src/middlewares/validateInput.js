@@ -1,25 +1,18 @@
 const { getPlan } = require('../config/plans');
-const EMAIL_REGEX = /^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/;
+const { sanitizeText, normalizeEmail, isValidEmail } = require('../helpers/sanitize.helper');
 
 /**
- * Remove tags HTML e caracteres de controle de uma string.
- * Previne XSS e injection em campos de texto.
+ * Remove marcação HTML e caracteres de controle sem destruir acentuação/emoji.
  * @param {string} str
  * @returns {string}
  */
 function sanitize(str) {
-    if (typeof str !== 'string') return '';
-    return str
-        .replace(/<[^>]*>/g, '')
-        .replace(/[^\x20-\x7E\u00C0-\u017E]/g, '')
-        .trim();
+    return sanitizeText(str);
 }
-function validateCheckoutInput(req, res, next) {
-    const rawNome = req.body?.nome;
-    const rawEmail = req.body?.email;
 
-    const nome = sanitize(rawNome);
-    const email = sanitize(rawEmail)?.toLowerCase();
+function validateCheckoutInput(req, res, next) {
+    const nome = sanitize(req.body?.nome);
+    const email = normalizeEmail(req.body?.email);
 
     if (!nome || nome.length < 3 || nome.length > 100) {
         return res.status(422).json({
@@ -28,7 +21,7 @@ function validateCheckoutInput(req, res, next) {
         });
     }
 
-    if (!email || email.length > 254 || !EMAIL_REGEX.test(email)) {
+    if (!isValidEmail(email)) {
         return res.status(422).json({
             error: 'Dados inválidos',
             message: 'Por favor, informe um endereço de e-mail válido.'
@@ -45,14 +38,13 @@ function validateCheckoutInput(req, res, next) {
     req.body.nome = nome;
     req.body.email = email;
 
-    next();
+    return next();
 }
 
 function validateEmailOnly(req, res, next) {
-    const rawEmail = req.body?.email;
-    const email = sanitize(rawEmail)?.toLowerCase();
+    const email = normalizeEmail(req.body?.email);
 
-    if (!email || email.length > 254 || !EMAIL_REGEX.test(email)) {
+    if (!isValidEmail(email)) {
         return res.status(422).json({
             error: 'Dados inválidos',
             message: 'Por favor, informe um endereço de e-mail válido.'
@@ -60,7 +52,7 @@ function validateEmailOnly(req, res, next) {
     }
 
     req.body.email = email;
-    next();
+    return next();
 }
 
-module.exports = { validateCheckoutInput, validateEmailOnly };
+module.exports = { validateCheckoutInput, validateEmailOnly, sanitize };

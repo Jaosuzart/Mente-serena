@@ -1,60 +1,90 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-bs-theme="light">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" type="image/webp" href="assets/images/hero.webp">
-    <title>Sobre Nós | Mente Serena</title>
+    <title>Sobre o Mente Serena</title>
+    <meta name="description" content="Conheça a proposta do Mente Serena: educação em regulação emocional, pausa consciente e comunicação assertiva.">
+    <link rel="icon" type="image/webp" href="assets/images/logo-premium.webp">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap"
-        rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css">
-    <script src="js/theme.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/home.css">
+    <link rel="stylesheet" href="css/legal.css">
+    <script src="js/legal.js" defer></script>
 </head>
 
-<body class="bg-light-ms">
-    <a href="#main-content" class="visually-hidden-focusable">Pular para o conteúdo principal</a>
+<body class="home-page legal-page">
+    <a class="skip-link" href="#main-content">Pular para o conteúdo</a>
 
-    <nav class="navbar navbar-expand-lg navbar-ms fixed-top border-bottom">
-        <div class="container">
-            <a class="navbar-brand" href="index.html">&larr; Mente Serena</a>
+    <header class="legal-header">
+        <div class="legal-header__inner">
+            <a href="/" class="legal-brand">
+                <img src="assets/images/logo-premium.webp" alt="" width="40" height="40">
+                <span>Mente Serena</span>
+            </a>
+            <div class="legal-header__actions">
+                <a class="legal-button" href="index.html">Voltar ao curso</a>
+                <button type="button" id="theme-toggle" class="legal-button" aria-label="Ativar modo escuro" aria-pressed="false">
+                    <span id="theme-icon" aria-hidden="true">☾</span>
+                </button>
+            </div>
         </div>
-    </nav>
+    </header>
 
-    <div class="container" style="margin-top: 120px; margin-bottom: 80px; max-width: 800px;">
-        <h1 class="mb-4">Sobre o Mente Serena</h1>
+    <main id="main-content" class="legal-main" tabindex="-1">
+        <h1>Sobre o Mente Serena</h1>
+        <p class="legal-updated">Projeto educacional independente coordenado por João Marcelo</p>
 
-        <div class="bg-body p-4 p-md-5 rounded-4 shadow-sm ">
-            <p class="lead ">Acreditamos que a qualidade da nossa vida é determinada pela qualidade das nossas
-                interações</p>
+        <aside class="legal-notice">
+            <strong>Aviso importante:</strong> este site é apenas para fins de estudo e compartilhamento de
+            conhecimento. Ele de forma alguma substitui uma consulta formal com um psicólogo.
+        </aside>
 
-            <p>O <strong>Mente Serena</strong> nasceu da observaçãoo de um problema comum: muitas pessoas inteligentes,
+        <section class="legal-card" aria-labelledby="s1">
+            <h2 id="s1">Nossa proposta</h2>
+            <p>Acreditamos que a qualidade da nossa vida é determinada pela qualidade das nossas interações.</p>
+            <p>O <strong>Mente Serena</strong> nasceu da observação de um problema comum: muitas pessoas inteligentes,
                 dedicadas e bem-intencionadas sofrem diariamente por não conseguirem gerenciar impulsos, estabelecer
                 limites claros ou se comunicar de forma não violenta em momentos de estresse.</p>
+        </section>
 
-            <h4 class="mt-4 text-primary-ms">Nossa Missão</h4>
-            <p>Nossa missão é democratizar o acesso a habilidades de regulaçãoo emocional e comunicaçãoo assertiva.
+        <section class="legal-card" aria-labelledby="s2">
+            <h2 id="s2">Nossa missão</h2>
+            <p>Nossa missão é democratizar o acesso a habilidades de regulação emocional e comunicação assertiva.
                 Transformamos conhecimentos densos da psicologia e da neurociência social em ferramentas práticas,
                 aplicáveis no cotidiano de qualquer pessoa.</p>
+        </section>
 
-            <h4 class="mt-4 text-primary-ms">Nossa Abordagem</h4>
-            <p>Nós oferecemos terapia e prometemos soluções eficazes e baseadas na neurociência. Somos uma plataforma
-                educacional.</p>
+        <section class="legal-card" aria-labelledby="s3">
+            <h2 id="s3">Nossa abordagem</h2>
+            <p>Não oferecemos terapia nem prometemos curas clínicas. Somos uma plataforma educacional.</p>
             <p>Acreditamos no desenvolvimento gradual. Uma pequena pausa consciente antes de responder a uma ofensa pode
                 salvar um relacionamento. Um pequeno esforço para tentar entender a perspectiva do outro pode desarmar
                 um conflito. A mudança acontece nas pequenas respostas.</p>
+        </section>
 
-            <hr class="my-5">
-            <div class="text-center">
-                <a href="index.html#metodo" class="btn btn-ms-secondary">Conheça nosso método</a>
-            </div>
+        <section class="legal-card" aria-labelledby="s4">
+            <h2 id="s4">Conheça o curso</h2>
+            <p>Veja a estrutura completa de módulos e aulas ou comece agora escolhendo seu plano.</p>
+            <p>
+                <a class="legal-button" href="index.html#modules-title">Ver cronograma</a>
+                <a class="legal-button" href="index.html#pricing-title">Ver planos</a>
+            </p>
+        </section>
+    </main>
+
+    <footer class="legal-footer">
+        <div class="legal-footer__inner">
+            <p>© 2026 Mente Serena · Projeto educacional independente.</p>
+            <nav class="legal-nav" aria-label="Informações legais">
+                <a href="politica-de-privacidade.html">Política de Privacidade</a>
+                <a href="termos-de-uso.html">Termos de Uso</a>
+                <a href="politica-reembolso.html">Política de Reembolso</a>
+            </nav>
         </div>
-    </div>
-
+    </footer>
 </body>
 
 </html>

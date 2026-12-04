@@ -21,7 +21,7 @@ class MercadoPagoHelper {
                         transaction_amount: planData.price,
                         currency_id: 'BRL'
                     },
-                    back_url: process.env.FRONTEND_URL || 'https://seusite.com/assinatura-concluida',
+                    back_url: `${require('../services/subscription/subscriptionService').getSafeFrontendUrl()}/sucesso.html`,
                     payer_email: planData.email
                 }
             });

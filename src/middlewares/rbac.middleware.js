@@ -1,45 +1,71 @@
 const JwtHelper = require('../helpers/jwt.helper');
 const ResponseHelper = require('../helpers/response.helper');
+const UserModel = require('../models/UserModel');
 
 /**
- * Middleware de Autenticação JWT com resolução de Role e Identidade
+ * Extrai o token do header Authorization.
+ * @param {import('express').Request} req
+ * @returns {string|null}
  */
-function authenticateToken(req, res, next) {
+function extractBearerToken(req) {
     const authHeader = req.headers.authorization;
-
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-        return ResponseHelper.error(res, 'Token de autenticação não fornecido ou inválido', 401);
+    if (!authHeader || typeof authHeader !== 'string' || !authHeader.startsWith('Bearer ')) {
+        return null;
     }
-
-    const token = authHeader.split(' ')[1];
-    const decoded = JwtHelper.verifyToken(token);
-
-    if (!decoded) {
-        return ResponseHelper.error(res, 'Sua sessão expirou ou o token é inválido. Faça login novamente.', 401);
-    }
-
-    // Normaliza os dados do usuário na requisição
-    req.user = {
-        id: decoded.id || decoded.userId,
-        email: decoded.email,
-        nome: decoded.nome,
-        role: decoded.role || 'aluno',
-        subscriptionActive: decoded.subscriptionActive !== false
-    };
-
-    next();
+    return authHeader.slice(7).trim() || null;
 }
 
 /**
- * Garante que o usuário possua ao menos um dos papéis informados
- * @param {Array<string>} allowedRoles Ex: ['admin'] ou ['admin', 'instrutor']
+ * Autenticação JWT com verificação do usuário no banco.
+ * O papel (role) é lido do banco, não do token: revogar acesso tem efeito imediato.
+ */
+async function authenticateToken(req, res, next) {
+    try {
+        const token = extractBearerToken(req);
+        if (!token) {
+            return ResponseHelper.error(res, 'Token de autenticação não fornecido.', 401);
+        }
+
+        const decoded = JwtHelper.verifyToken(token);
+        if (!decoded) {
+            return ResponseHelper.error(res, 'Sua sessão expirou ou o token é inválido. Entre novamente.', 401);
+        }
+
+        const userId = Number(decoded.sub || decoded.id || decoded.userId);
+        if (!userId) {
+            return ResponseHelper.error(res, 'Token sem identificação de usuário.', 401);
+        }
+
+        const dbUser = await UserModel.findById(userId);
+        if (!dbUser || !dbUser.ativo) {
+            return ResponseHelper.error(res, 'Conta indisponível. Entre novamente.', 403);
+        }
+
+        req.user = {
+            id: dbUser.id,
+            email: dbUser.email,
+            nome: dbUser.nome,
+            role: dbUser.role || 'aluno',
+            orderId: decoded.orderId || null,
+            plan: decoded.plan || null,
+            subscriptionActive: decoded.subscriptionActive !== false
+        };
+
+        return next();
+    } catch (error) {
+        return next(error);
+    }
+}
+
+/**
+ * Garante que o usuário possua ao menos um dos papéis informados.
+ * @param {Array<string>} allowedRoles
  */
 function requireRole(allowedRoles = []) {
     return (req, res, next) => {
         if (!req.user) {
-            return ResponseHelper.error(res, 'Usuário não autenticado', 401);
+            return ResponseHelper.error(res, 'Usuário não autenticado.', 401);
         }
-
         if (!allowedRoles.includes(req.user.role)) {
             return ResponseHelper.error(
                 res,
@@ -47,8 +73,7 @@ function requireRole(allowedRoles = []) {
                 403
             );
         }
-
-        next();
+        return next();
     };
 }
 
@@ -59,5 +84,6 @@ module.exports = {
     authenticateToken,
     requireRole,
     requireAdmin,
-    requireInstructorOrAdmin
+    requireInstructorOrAdmin,
+    extractBearerToken
 };

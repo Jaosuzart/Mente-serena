@@ -2,16 +2,39 @@ const express = require('express');
 const router = express.Router();
 const { getConnectionState } = require('../services/whatsapp');
 const ResponseHelper = require('../helpers/response.helper');
+const crypto = require('crypto');
 
+/**
+ * Acesso administrativo ao status do WhatsApp.
+ * Falha FECHADA: se nenhum token estiver configurado, a rota fica bloqueada.
+ * O token só é aceito pelo header `x-admin-token` (nunca pela URL, que vaza em logs).
+ */
 function requireAdminAuth(req, res, next) {
     const adminToken = process.env.ADMIN_TOKEN || process.env.WHATSAPP_ADMIN_TOKEN;
-    if (adminToken) {
-        const token = req.headers['x-admin-token'] || req.query.token;
-        if (!token || token !== adminToken) {
-            return ResponseHelper.error(res, 'Não autorizado: token de administrador inválido ou ausente.', 401);
-        }
+
+    if (!adminToken) {
+        return ResponseHelper.error(
+            res,
+            'Painel do WhatsApp desativado: defina ADMIN_TOKEN nas variáveis de ambiente.',
+            503
+        );
     }
-    next();
+
+    const provided = req.headers['x-admin-token'];
+    if (typeof provided !== 'string' || !provided.trim()) {
+        return ResponseHelper.error(res, 'Não autorizado: token de administrador ausente.', 401);
+    }
+
+    const providedBuffer = Buffer.from(provided.trim(), 'utf8');
+    const expectedBuffer = Buffer.from(adminToken, 'utf8');
+    const sameLength = providedBuffer.length === expectedBuffer.length;
+    const matches = sameLength && crypto.timingSafeEqual(providedBuffer, expectedBuffer);
+
+    if (!matches) {
+        return ResponseHelper.error(res, 'Não autorizado: token de administrador inválido.', 401);
+    }
+
+    return next();
 }
 
 router.use(requireAdminAuth);
@@ -25,19 +48,5 @@ router.get('/status', (req, res) => {
     }
 });
 
-router.get('/qr-redirect', (req, res) => {
-    try {
-        const state = getConnectionState();
-        if (state.qr) {
-            const phoneNumber = process.env.WHATSAPP_NUMBER || '';
-            const whatsappApiUrl = `https://api.whatsapp.com/send?phone=${phoneNumber}&text=${encodeURIComponent(state.qr)}`;
-            return res.redirect(whatsappApiUrl);
-        } else {
-            return res.status(400).send("QR Code não está disponível ou o WhatsApp já está conectado.");
-        }
-    } catch (error) {
-        return ResponseHelper.error(res, 'Erro interno', 500, error);
-    }
-});
-
 module.exports = router;
+

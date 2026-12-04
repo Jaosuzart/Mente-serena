@@ -1,30 +1,48 @@
 const crypto = require('crypto');
-function safeCompare(a, b) {
-    const bufA = Buffer.from(a, 'utf8');
-    const bufB = Buffer.from(b, 'utf8');
+const { safeCompare } = require('../helpers/sanitize.helper');
+const { AppError } = require('../errors/AppError');
 
-    if (bufA.length !== bufB.length) return false;
-
-    return crypto.timingSafeEqual(bufA, bufB);
-}
+/**
+ * Valida notificações do Mercado Pago.
+ *
+ * Existem dois formatos:
+ * 1. Webhooks (novo): header `x-signature: ts=...,v1=...` — sempre validamos o HMAC.
+ * 2. IPN (clássico): `?topic=payment&id=123` sem header de assinatura.
+ *    Nesse caso o Mercado Pago NÃO envia assinatura; a segurança vem de
+ *    consultar a API do MP com nosso access token antes de liberar acesso
+ *    (o controller faz isso). Aceitamos apenas com `ALLOW_IPN=true`.
+ *
+ * Em qualquer caso, o controller nunca confia no corpo: consulta a API oficial.
+ */
 function verifyMercadoPagoWebhook(req, res, next) {
     const webhookSecret = process.env.MP_WEBHOOK_SECRET;
+    const signatureHeader = req.headers['x-signature'];
+    const isIpnRequest = Boolean(req.query?.topic || req.body?.topic) && !signatureHeader;
+    const allowIpn = String(process.env.ALLOW_IPN || 'true').toLowerCase() !== 'false';
 
-    if (!webhookSecret) {
-        console.error('[WEBHOOK] MP_WEBHOOK_SECRET não configurado no .env. Bloqueando por segurança.');
-        return res.status(500).json({ error: 'Configuração de segurança incompleta.' });
+    // IPN clássico sem assinatura: liberamos a passagem, mas o controller
+    // confirma o pagamento diretamente na API do Mercado Pago.
+    if (isIpnRequest) {
+        if (!allowIpn) {
+            console.warn(`[WEBHOOK] IPN recusado (ALLOW_IPN=false) — IP: ${req.ip}`);
+            return res.status(401).json({ error: 'Notificação IPN desabilitada.' });
+        }
+        console.info(`[IPN] Notificação recebida — topic=${req.query?.topic || req.body?.topic} — IP: ${req.ip}`);
+        return next();
     }
 
-    const signatureHeader = req.headers['x-signature'];
-    const requestId = req.headers['x-request-id'];
+    if (!webhookSecret) {
+        console.error('[WEBHOOK] MP_WEBHOOK_SECRET não configurado. Bloqueando por segurança.');
+        return res.status(503).json({ error: 'Configuração de segurança incompleta.' });
+    }
 
     if (!signatureHeader) {
-        console.warn(`[WEBHOOK] Notificação sem assinatura recebida — IP: ${req.ip}`);
+        console.warn(`[WEBHOOK] Notificação sem assinatura — IP: ${req.ip}`);
         return res.status(401).json({ error: 'Webhook não autorizado: assinatura ausente.' });
     }
 
     const parts = {};
-    signatureHeader.split(',').forEach(part => {
+    String(signatureHeader).split(',').forEach(part => {
         const [key, value] = part.split('=');
         if (key && value) parts[key.trim()] = value.trim();
     });
@@ -37,28 +55,35 @@ function verifyMercadoPagoWebhook(req, res, next) {
     }
 
     const now = Math.floor(Date.now() / 1000);
-    const tsNumber = parseInt(ts, 10);
-    const MAX_AGE_SEC = 300; 
-    if (isNaN(tsNumber) || Math.abs(now - tsNumber) > MAX_AGE_SEC) {
-        console.warn(`[WEBHOOK] Timestamp expirado (possível replay attack) — IP: ${req.ip}`);
+    const tsNumber = Number.parseInt(ts, 10);
+    const MAX_AGE_SEC = 300;
+    if (!Number.isFinite(tsNumber) || Math.abs(now - tsNumber) > MAX_AGE_SEC) {
+        console.warn(`[WEBHOOK] Timestamp expirado (possível replay) — IP: ${req.ip}`);
         return res.status(401).json({ error: 'Webhook não autorizado: timestamp expirado.' });
     }
 
-    const dataId = req.query['data.id'] || req.query.id || req.body?.data?.id || '';
+    const rawDataId = req.query['data.id'] || req.query.id || req.body?.data?.id || '';
+    const dataId = typeof rawDataId === 'string' ? rawDataId.trim().toLowerCase() : String(rawDataId).toLowerCase();
+    const requestId = req.headers['x-request-id'];
     const manifest = `id:${dataId};request-id:${requestId || ''};ts:${ts};`;
+
+    if (!/^[a-f0-9]{64}$/i.test(receivedHash)) {
+        console.warn(`[WEBHOOK] Hash em formato inválido — IP: ${req.ip}`);
+        return res.status(401).json({ error: 'Webhook não autorizado: assinatura inválida.' });
+    }
 
     const expectedHash = crypto
         .createHmac('sha256', webhookSecret)
         .update(manifest)
         .digest('hex');
 
-    if (!safeCompare(expectedHash, receivedHash)) {
-        console.warn(`[WEBHOOK] ⚠️ ASSINATURA INVÁLIDA — Possível tentativa de fraude! IP: ${req.ip}`);
+    if (!safeCompare(expectedHash, receivedHash.toLowerCase())) {
+        console.warn(`[WEBHOOK] ASSINATURA INVÁLIDA — possível tentativa de fraude. IP: ${req.ip}`);
         return res.status(401).json({ error: 'Webhook não autorizado: assinatura inválida.' });
     }
 
-    console.log(`[WEBHOOK] ✅ Notificação autenticada com sucesso — ID: ${dataId}`);
-    next();
+    console.info(`[WEBHOOK] Notificação autenticada — ID: ${dataId}`);
+    return next();
 }
 
-module.exports = { verifyMercadoPagoWebhook };
+module.exports = { verifyMercadoPagoWebhook, AppError };

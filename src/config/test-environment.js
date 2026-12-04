@@ -18,7 +18,9 @@ function validateTestEnvironment(env) {
             if (!env[key]?.trim() || env[key] === 'usuario_de_teste') missing.push(key);
         }
     }
-    if (!env.MP_ACCESS_TOKEN?.trim()) missing.push('MP_ACCESS_TOKEN');
+    if (!env.MP_ACCESS_TOKEN?.startsWith('TEST-')) {
+        missing.push('MP_ACCESS_TOKEN de teste (prefixo TEST-)');
+    }
     if (missing.length) {
         throw new Error(`Configure .env.test.local: ${missing.join(', ')}. Nenhuma conexão externa foi iniciada.`);
     }

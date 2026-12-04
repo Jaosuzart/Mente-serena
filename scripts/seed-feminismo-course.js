@@ -1,6 +1,7 @@
 require('dotenv').config();
 const pool = require('../src/config/database');
 const { initializeCoursesDatabase } = require('../src/config/initialize-courses-database');
+const { CURRICULUM_MODULES, UPCOMING_COURSES = [] } = require('../src/frontend/js/data/curriculum');
 const PasswordHelper = require('../src/helpers/password.helper');
 const CourseModel = require('../src/models/CourseModel');
 const ModuleModel = require('../src/models/ModuleModel');
@@ -13,7 +14,6 @@ async function seed() {
     await initializeCoursesDatabase(pool);
     console.log('✅ [Seed] Tabelas verificadas/criadas com sucesso.');
 
-    // 1. Cadastrar Administrador Geral & Instrutor Titular: João Marcelo
     let joao = await UserModel.findByEmail('joao.marcelo@menteserena.life', pool);
     if (!joao) {
         const hash = PasswordHelper.hashPassword('Admin@MenteSerena2026!');
@@ -27,7 +27,6 @@ async function seed() {
         console.log(`✅ [Seed] Administrador João Marcelo cadastrado com ID: ${joaoId}`);
     }
 
-    // 2. Cadastrar Instrutor: Luan Castro
     let luan = await UserModel.findByEmail('luan.castro@menteserena.life', pool);
     if (!luan) {
         const hash = PasswordHelper.hashPassword('Luan@Instrutor2026!');
@@ -41,7 +40,6 @@ async function seed() {
         console.log(`✅ [Seed] Instrutor Luan Castro cadastrado com ID: ${luanId}`);
     }
 
-    // 3. Cadastrar Instrutor: Nilton Lima Filho
     let nilton = await UserModel.findByEmail('nilton.lima@menteserena.life', pool);
     if (!nilton) {
         const hash = PasswordHelper.hashPassword('Nilton@Instrutor2026!');
@@ -55,7 +53,6 @@ async function seed() {
         console.log(`✅ [Seed] Instrutor Nilton Lima Filho cadastrado com ID: ${niltonId}`);
     }
 
-    // 4. Cadastrar Instrutor Convidado: Eliseu
     let eliseu = await UserModel.findByEmail('eliseu@menteserena.life', pool);
     if (!eliseu) {
         const hash = PasswordHelper.hashPassword('Eliseu@Instrutor2026!');
@@ -69,7 +66,19 @@ async function seed() {
         console.log(`✅ [Seed] Instrutor Eliseu cadastrado com ID: ${eliseuId}`);
     }
 
-    // 5. Cadastrar Curso Mente Serena / Consciência
+    let marcia = await UserModel.findByEmail('marcia.mariz@menteserena.life', pool);
+    if (!marcia) {
+        const hash = PasswordHelper.hashPassword('Marcia@Coach2026!');
+        const marciaId = await UserModel.create({
+            nome: 'Márcia Mariz',
+            email: 'marcia.mariz@menteserena.life',
+            senha_hash: hash,
+            role: 'instrutor'
+        }, pool);
+        marcia = await UserModel.findById(marciaId, pool);
+        console.log(`✅ [Seed] Instrutora Márcia Mariz cadastrada com ID: ${marciaId}`);
+    }
+
     const courseSlug = 'mente-serena-formacao-completa';
     let curso = await CourseModel.findBySlug(courseSlug, pool);
     if (!curso) {
@@ -85,7 +94,6 @@ async function seed() {
         console.log(`✅ [Seed] Curso cadastrado (ID: ${cursoId}, Administrador Geral: João Marcelo)`);
     }
 
-    // 6. Vincular os 4 Instrutores ao Curso
     await CourseModel.assignInstructor({
         curso_id: curso.id,
         instrutor_id: joao.id,
@@ -110,88 +118,91 @@ async function seed() {
     await CourseModel.assignInstructor({
         curso_id: curso.id,
         instrutor_id: eliseu.id,
-        tipo_docente: 'convidado',
-        bio_especifica: 'Instrutor convidado. Módulo Bônus: Filosofia Social, Consciência e Sociedade.'
+        tipo_docente: 'titular',
+        bio_especifica: 'Módulo 4: Filosofia Social, Consciência e Sociedade.'
     }, pool);
-    console.log('✅ [Seed] Todos os 4 instrutores vinculados com suas especialidades.');
 
-    // 7. Criar os Módulos de cada Instrutor
+    await CourseModel.assignInstructor({
+        curso_id: curso.id,
+        instrutor_id: marcia.id,
+        tipo_docente: 'convidado',
+        bio_especifica: 'Coach especializada em relacionamentos. Ministra os 5 últimos módulos bônus do Mente Serena.'
+    }, pool);
+    console.log('✅ [Seed] Todos os 5 instrutores vinculados com suas especialidades.');
+
+    const instructorUsers = {
+        'joao-marcelo': joao,
+        'luan-castro': luan,
+        'nilton-lima-filho': nilton,
+        'eliseu': eliseu,
+        'marcia-mariz': marcia
+    };
+
     const modulosExistentes = await ModuleModel.findByCourse(curso.id, pool);
+    for (let idx = 0; idx < CURRICULUM_MODULES.length; idx++) {
+        const modSpec = CURRICULUM_MODULES[idx];
+        const ordem = idx + 1;
+        const alreadyExists = modulosExistentes.find(m => Number(m.ordem) === ordem || m.titulo === modSpec.title);
+        if (alreadyExists) continue;
 
-    // Módulo 1 - João Marcelo
-    let modJoao = modulosExistentes.find(m => m.instrutor_responsavel_id === joao.id);
-    if (!modJoao) {
+        const owner = instructorUsers[modSpec.instructorId] || joao;
         const modId = await ModuleModel.create({
             curso_id: curso.id,
-            instrutor_responsavel_id: joao.id,
-            titulo: 'Módulo 1: Inteligência Emocional e Foco no Caos',
-            ordem: 1
+            instrutor_responsavel_id: owner.id,
+            titulo: modSpec.title,
+            ordem
         }, pool);
-        modJoao = await ModuleModel.findById(modId, pool);
-        await LessonModel.create({ modulo_id: modId, titulo: 'Mapeamento de gatilhos: identificando o que drena sua energia', duracao_segundos: 720, status: 'publicada', ordem: 1 }, pool);
-        await LessonModel.create({ modulo_id: modId, titulo: 'A pausa consciente e a resposta intencional', duracao_segundos: 900, status: 'publicada', ordem: 2 }, pool);
-        await LessonModel.create({ modulo_id: modId, titulo: 'Foco afunilado: eliminando o excesso de ruído mental', duracao_segundos: 840, status: 'publicada', ordem: 3 }, pool);
-        await LessonModel.create({ modulo_id: modId, titulo: 'Roteiro prático de clareza mental para decisões difíceis', duracao_segundos: 960, status: 'publicada', ordem: 4 }, pool);
-        console.log('✅ [Seed] Módulo 1 (João Marcelo) e aulas criadas.');
+
+        for (let lessonIdx = 0; lessonIdx < modSpec.lessons.length; lessonIdx++) {
+            const lesson = modSpec.lessons[lessonIdx];
+            const minutes = Number.parseInt(lesson.duration, 10) || 15;
+            await LessonModel.create({
+                modulo_id: modId,
+                titulo: lesson.title,
+                duracao_segundos: minutes * 60,
+                status: 'publicada',
+                ordem: lessonIdx + 1
+            }, pool);
+        }
+        console.log(`✅ [Seed] ${modSpec.title} (${owner.nome}) e ${modSpec.lessons.length} aulas criadas.`);
     }
 
-    // Módulo 2 - Luan Castro
-    let modLuan = modulosExistentes.find(m => m.instrutor_responsavel_id === luan.id);
-    if (!modLuan) {
-        const modId = await ModuleModel.create({
-            curso_id: curso.id,
-            instrutor_responsavel_id: luan.id,
-            titulo: 'Módulo 2: O Corpo em Harmonia e Fisiologia da Calma',
-            ordem: 2
+    for (const upcoming of UPCOMING_COURSES) {
+        let upcomingCourse = await CourseModel.findBySlug(upcoming.slug, pool);
+        if (!upcomingCourse) {
+            const upcomingId = await CourseModel.create({
+                slug: upcoming.slug,
+                titulo: upcoming.title,
+                descricao: `${upcoming.desc} (${upcoming.statusLabel})`,
+                categoria: upcoming.planRequirement,
+                admin_id: joao.id,
+                status: 'rascunho'
+            }, pool);
+            upcomingCourse = await CourseModel.findById(upcomingId, pool);
+            console.log(`✅ [Seed] Curso em breve cadastrado: ${upcoming.title} (${upcoming.statusLabel})`);
+        }
+        const upcomingInstructor = instructorUsers[upcoming.instructorId] || joao;
+        await CourseModel.assignInstructor({
+            curso_id: upcomingCourse.id,
+            instrutor_id: upcomingInstructor.id,
+            tipo_docente: upcomingInstructor.id === joao.id ? 'titular' : 'co_instrutor',
+            bio_especifica: `${upcoming.statusLabel} — ${upcoming.planRequirement}`
         }, pool);
-        modLuan = await ModuleModel.findById(modId, pool);
-        await LessonModel.create({ modulo_id: modId, titulo: 'A neurobiologia do estresse e da tranquilidade', duracao_segundos: 840, status: 'publicada', ordem: 1 }, pool);
-        await LessonModel.create({ modulo_id: modId, titulo: 'Protocolos respiratórios para alívio imediato da ansiedade', duracao_segundos: 960, status: 'publicada', ordem: 2 }, pool);
-        await LessonModel.create({ modulo_id: modId, titulo: 'Higiene do sono e desconexão da mente noturna', duracao_segundos: 900, status: 'publicada', ordem: 3 }, pool);
-        await LessonModel.create({ modulo_id: modId, titulo: 'Micropausas de descompressão na rotina de trabalho', duracao_segundos: 720, status: 'publicada', ordem: 4 }, pool);
-        console.log('✅ [Seed] Módulo 2 (Luan Castro) e aulas criadas.');
-    }
-
-    // Módulo 3 - Nilton Lima Filho
-    let modNilton = modulosExistentes.find(m => m.instrutor_responsavel_id === nilton.id);
-    if (!modNilton) {
-        const modId = await ModuleModel.create({
-            curso_id: curso.id,
-            instrutor_responsavel_id: nilton.id,
-            titulo: 'Módulo 3: Autoliderança, Limites e Relações Saudáveis',
-            ordem: 3
-        }, pool);
-        modNilton = await ModuleModel.findById(modId, pool);
-        await LessonModel.create({ modulo_id: modId, titulo: 'A arte de estabelecer limites saudáveis sem culpa', duracao_segundos: 900, status: 'publicada', ordem: 1 }, pool);
-        await LessonModel.create({ modulo_id: modId, titulo: 'Comunicação assertiva e desarmando conflitos', duracao_segundos: 1080, status: 'publicada', ordem: 2 }, pool);
-        await LessonModel.create({ modulo_id: modId, titulo: 'Gestão da autoexigência e da cobrança interna', duracao_segundos: 840, status: 'publicada', ordem: 3 }, pool);
-        await LessonModel.create({ modulo_id: modId, titulo: 'Plano individual de sustentabilidade emocional', duracao_segundos: 1020, status: 'publicada', ordem: 4 }, pool);
-        console.log('✅ [Seed] Módulo 3 (Nilton Lima Filho) e aulas criadas.');
-    }
-
-    // Módulo 4 - Eliseu (Instrutor Convidado / Bônus)
-    let modEliseu = modulosExistentes.find(m => m.instrutor_responsavel_id === eliseu.id);
-    if (!modEliseu) {
-        const modId = await ModuleModel.create({
-            curso_id: curso.id,
-            instrutor_responsavel_id: eliseu.id,
-            titulo: 'Módulo Especial: Filosofia Social, Consciência e Sociedade (Bônus)',
-            ordem: 4
-        }, pool);
-        modEliseu = await ModuleModel.findById(modId, pool);
-        await LessonModel.create({ modulo_id: modId, titulo: 'Propósito, pensamento crítico e autonomia interior', duracao_segundos: 1080, status: 'publicada', ordem: 1 }, pool);
-        await LessonModel.create({ modulo_id: modId, titulo: 'Mulheres, sociedade e a desconstrução de padrões', duracao_segundos: 1200, status: 'publicada', ordem: 2 }, pool);
-        await LessonModel.create({ modulo_id: modId, titulo: 'Sabedoria prática para o florescimento pessoal', duracao_segundos: 960, status: 'em_revisao', ordem: 3 }, pool);
-        console.log('✅ [Seed] Módulo Bônus (Eliseu) e aulas criadas.');
     }
 
     await AuditLogModel.log({
         usuario_id: joao.id,
         acao: 'SEED_SISTEMA_INSTRUTORES_COMPLETO',
-        detalhes: { courseSlug, adminId: joao.id, totalInstrutores: 4 }
+        detalhes: {
+            courseSlug,
+            adminId: joao.id,
+            totalInstrutores: 5,
+            totalModulos: CURRICULUM_MODULES.length,
+            upcomingCourses: UPCOMING_COURSES.map(c => c.slug)
+        }
     }, pool);
 
-    console.log('🎉 [Seed] Todos os módulos dos 4 instrutores configurados com sucesso!');
+    console.log('🎉 [Seed] Todos os 5 módulos iniciais (20 aulas) + 5 módulos bônus (Márcia Mariz) + cursos em breve (Política e Feminismo e demais) configurados com sucesso!');
 }
 
 if (require.main === module) {

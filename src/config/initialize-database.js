@@ -10,6 +10,7 @@ async function initializeDatabase(pool) {
         status VARCHAR(20),
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         INDEX idx_order_id (order_id),
+        UNIQUE KEY uk_pedidos_order_id (order_id),
         INDEX idx_payment_id (payment_id),
         INDEX idx_preference_id (preference_id)
     )`);
@@ -30,7 +31,8 @@ async function initializeDatabase(pool) {
         cupom VARCHAR(50),
         desconto_aplicado INT,
         order_id VARCHAR(100),
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE KEY uk_uso_cupons_order_id (order_id)
     )`);
 
 

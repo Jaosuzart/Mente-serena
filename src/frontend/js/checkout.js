@@ -24,10 +24,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function getPrecoComDesconto(plano) {
         const base = PRECOS[plano] || 0;
-        if (descontoAtual > 0) {
-            return (base - (base * descontoAtual / 100)).toFixed(2);
-        }
-        return base.toFixed(2);
+        const valor = descontoAtual > 0
+            ? base - (base * descontoAtual / 100)
+            : base;
+        // Formata no padrão brasileiro: R$ 20,00
+        return valor.toFixed(2).replace('.', ',');
     }
 
     function updateButtonPrice() {
@@ -44,6 +45,18 @@ document.addEventListener('DOMContentLoaded', () => {
         if (trialDetails) trialDetails.hidden = !isTrial;
         if (inputCupom) inputCupom.disabled = isTrial;
         if (btnAplicarCupom) btnAplicarCupom.disabled = isTrial;
+
+        const creditCardRadio = Array.from(radiosPagamento || []).find(r => r.value === 'credit_card');
+        Array.from(radiosPagamento || []).forEach(radio => {
+            if (isTrial && (radio.value === 'pix' || radio.value === 'boleto')) {
+                radio.disabled = true;
+                if (radio.checked && creditCardRadio) {
+                    creditCardRadio.checked = true;
+                }
+            } else {
+                radio.disabled = false;
+            }
+        });
     }
 
     const urlParams = new URLSearchParams(window.location.search);
@@ -133,6 +146,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         toggleLoading(btnComprar, true);
         hideMessage();
+        let isRedirecting = false;
 
         try {
             const payload = {
@@ -154,8 +168,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 if (data.order_id) {
                     sessionStorage.setItem('ms_order_id', data.order_id);
+                    try {
+                        localStorage.setItem('ms_last_order_id', data.order_id);
+                        localStorage.setItem('ms_subscriber_email', email.toLowerCase());
+                    } catch (_) { }
+                }
+                if (data.subscription_code) {
+                    sessionStorage.setItem('ms_subscription_code', data.subscription_code);
                 }
 
+                isRedirecting = true;
                 if (data.desconto_aplicado > 0) {
                     showMessage(`${data.cupom_mensagem} Redirecionando para o pagamento...`, 'success');
                     setTimeout(() => { window.location.href = data.init_point; }, 1500);
@@ -163,14 +185,16 @@ document.addEventListener('DOMContentLoaded', () => {
                     window.location.href = data.init_point;
                 }
             } else {
-                showMessage(data.error || 'Erro ao gerar checkout. Tente novamente.', 'error');
+                showMessage(data.error || data.message || 'Erro ao gerar checkout. Tente novamente.', 'error');
             }
 
         } catch (error) {
             console.error('[Checkout] Erro no pagamento:', error);
             showMessage(error.message || 'Não foi possível conectar ao serviço de pagamento. Tente novamente.', 'error');
         } finally {
-            toggleLoading(btnComprar, false);
+            if (!isRedirecting) {
+                toggleLoading(btnComprar, false);
+            }
         }
     });
 

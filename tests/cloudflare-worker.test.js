@@ -17,13 +17,13 @@ test('Worker forwards payment body, query and backend response without retries',
     t.mock.method(globalThis, 'fetch', async (request, options) => {
         assert.equal(request.url, 'https://backend.example/create_preference?source=checkout');
         assert.equal(request.method, 'POST');
-        assert.equal(request.headers.get('cookie'), null);
+        assert.equal(request.headers.get('cookie'), 'ms_refresh=token-do-aluno');
         assert.equal(options.redirect, 'manual');
         assert.deepEqual(await request.json(), { plan: 'mensal1' });
         return Response.json({ init_point: 'https://payment.example/' });
     });
     const response = await worker.fetch(new Request('https://site.example/create_preference?source=checkout', {
-        method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: 'private=value' }, body: JSON.stringify({ plan: 'mensal1' }),
+        method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: 'ms_refresh=token-do-aluno' }, body: JSON.stringify({ plan: 'mensal1' }),
     }), { BACKEND_URL: 'https://backend.example' });
     assert.equal((await response.json()).init_point, 'https://payment.example/');
     assert.equal(globalThis.fetch.mock.callCount(), 1);

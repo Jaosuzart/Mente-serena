@@ -2,10 +2,12 @@ const { getPlan } = require('../config/plans');
 const { MercadoPagoConfig, Preference, PreApproval } = require('mercadopago');
 const OrderModel = require('../models/OrderModel');
 const crypto = require('crypto');
-const { registrarFiltroUsuario } = require('../services/checkout/userService');
+const { registrarFiltroUsuario, buscarFiltroUsuario } = require('../services/checkout/userService');
 const { validarCupom, aplicarDesconto } = require('../services/checkout/couponService');
 const { getPaymentMethodConfig, isMetodoPagamentoValido } = require('../services/checkout/paymentService');
 const { reserveTrial, releaseTrial, TrialUnavailableError } = require('../services/checkout/trialService');
+const { SubscriptionService } = require('../services/subscription/subscriptionService');
+const { AuthService } = require('../services/auth/authService');
 
 const client = new MercadoPagoConfig({
     accessToken: process.env.MP_ACCESS_TOKEN
@@ -23,13 +25,31 @@ if (isDev) {
 }
 
 function getWebhookUrl() {
-    return process.env.MP_WEBHOOK_URL || undefined;
+    const configuredUrl = process.env.MP_WEBHOOK_URL?.trim();
+    if (!configuredUrl) return undefined;
+
+    let url;
+    try {
+        url = new URL(configuredUrl);
+    } catch {
+        throw new Error('MP_WEBHOOK_URL precisa ser uma URL válida.');
+    }
+
+    if (url.protocol !== 'https:') {
+        throw new Error('MP_WEBHOOK_URL precisa usar HTTPS e estar publicamente acessível.');
+    }
+
+    return url.toString();
 }
 
 function getSafeFrontendUrl() {
-    return (process.env.FRONTEND_URL && !process.env.FRONTEND_URL.includes('localhost'))
-        ? process.env.FRONTEND_URL.replace(/\/$/, '')
-        : 'https://menteserena.life';
+    // Em produção, FRONTEND_URL precisa ser um domínio público com HTTPS.
+    // Se estiver localhost ou ausente, usa o domínio oficial (nunca um site de teste).
+    const configured = (process.env.FRONTEND_URL || '').trim();
+    if (configured && !configured.includes('localhost') && /^https:\/\//i.test(configured)) {
+        return configured.replace(/\/$/, '');
+    }
+    return 'https://menteserena.life';
 }
 
 function buildSubscriptionCheckoutUrl(preapprovalId) {
@@ -95,51 +115,70 @@ const createPreference = async (req, res) => {
                     resultadoCupom.mensagem;
             }
         }
+        const isOneTimeMethod = ['pix', 'boleto'].includes(metodoPagamento);
+
+        if (plan === 'trial' && isOneTimeMethod) {
+            return res.status(422).json({
+                error: 'O teste grátis de 15 dias exige cartão de crédito via assinatura recorrente.'
+            });
+        }
+
         if (
             plan === 'trial' ||
-            plan.includes('mensal')
+            (plan.includes('mensal') && !isOneTimeMethod)
         ) {
             let trialReserved = false;
             let dbOrderId = null;
             let orderId = null;
 
             try {
-                const pedidoExistente =
-                    await OrderModel.findPendingOrder(normalizedEmail, plan);
+                const pedidoExistente = !cupomCodigo
+                    ? await OrderModel.findPendingOrder(normalizedEmail, plan)
+                    : null;
 
                 if (pedidoExistente && pedidoExistente.preference_id) {
                     let initPoint = null;
+                    let isReusable = false;
                     try {
                         const mpSub = await preapproval.get({ id: pedidoExistente.preference_id });
-                        initPoint = mpSub?.init_point || mpSub?.sandbox_init_point || null;
-                    } catch (_) { }
+                        const mpAmount = Number(mpSub?.auto_recurring?.transaction_amount);
+                        if (
+                            mpSub &&
+                            mpSub.status === 'pending' &&
+                            Number.isFinite(mpAmount) &&
+                            Math.abs(mpAmount - Number(productPrice)) <= 0.01
+                        ) {
+                            initPoint = mpSub.init_point || mpSub.sandbox_init_point || buildSubscriptionCheckoutUrl(pedidoExistente.preference_id);
+                            isReusable = Boolean(initPoint);
+                        }
+                    } catch (_) {
+                        isReusable = false;
+                    }
 
-                    initPoint = initPoint || buildSubscriptionCheckoutUrl(pedidoExistente.preference_id);
+                    if (isReusable) {
+                        let existingSub = null;
+                        try {
+                            existingSub = await SubscriptionService.ensureSyncedSubscription({
+                                orderId: pedidoExistente.order_id
+                            });
+                        } catch (_) { }
 
-                    console.info(
-                        `[Checkout] Pedido pendente reutilizado: ${pedidoExistente.order_id}`
-                    );
-                    return res
-                        .status(200)
-                        .json({
-                            is_subscription:
-                                true,
-
-                            order_id:
-                                pedidoExistente.order_id,
-
-                            init_point:
-                                initPoint,
-
-                            preco_final:
-                                productPrice,
-
-                            desconto_aplicado:
-                                descontoAplicado,
-
-                            cupom_mensagem:
-                                cupomMensagem,
-                        });
+                        console.info(
+                            `[Checkout] Pedido pendente reutilizado: ${pedidoExistente.order_id}`
+                        );
+                        return res
+                            .status(200)
+                            .json({
+                                is_subscription: true,
+                                order_id: pedidoExistente.order_id,
+                                init_point: initPoint,
+                                preco_final: productPrice,
+                                desconto_aplicado: descontoAplicado,
+                                cupom_mensagem: cupomMensagem,
+                                subscription_code: existingSub?.subscription_code || null,
+                                assinatura_digital_hash: existingSub?.assinatura_digital_hash || null
+                            });
+                    }
                 }
 
                 if (plan === 'trial') {
@@ -173,27 +212,35 @@ const createPreference = async (req, res) => {
                     };
                 }
 
+                const subscriptionBody = {
+                    reason:
+                        productTitle,
+
+                    auto_recurring:
+                        autoRecurring,
+
+                    back_url:
+                        `${safeFrontendUrl}/sucesso.html?order_id=${encodeURIComponent(orderId)}`,
+
+                    payer_email:
+                        normalizedEmail,
+
+                    external_reference:
+                        orderId,
+
+                    status:
+                        'pending'
+                };
+
+                const webhookUrl = getWebhookUrl();
+                if (!webhookUrl) {
+                    throw new Error('Configure MP_WEBHOOK_URL público com HTTPS antes de criar uma assinatura recorrente.');
+                }
+                subscriptionBody.notification_url = webhookUrl;
+
                 const response =
                     await preapproval.create({
-                        body: {
-                            reason:
-                                productTitle,
-
-                            auto_recurring:
-                                autoRecurring,
-
-                            back_url:
-                                `${safeFrontendUrl}/sucesso.html`,
-
-                            payer_email:
-                                normalizedEmail,
-
-                            external_reference:
-                                orderId,
-
-                            status:
-                                'pending'
-                        }
+                        body: subscriptionBody
                     });
 
                 const checkoutUrl =
@@ -206,6 +253,29 @@ const createPreference = async (req, res) => {
                 }
                 await OrderModel.updatePreferenceId(orderId, response.id);
                 await OrderModel.updateOrderStatusByPayment(null, 'pendente', orderId);
+
+                let subscriptionRecord = null;
+                try {
+                    subscriptionRecord = await SubscriptionService.registerPendingSubscription({
+                        orderId,
+                        mpPreapprovalId: response.id,
+                        nome,
+                        email: normalizedEmail,
+                        plano: plan,
+                        valorMensal: autoRecurring.transaction_amount,
+                        cupom: cupomCodigo,
+                        desconto: descontoAplicado
+                    });
+                } catch (subError) {
+                    console.error('Erro ao registrar assinatura digital:', subError);
+                }
+
+                // Garante que o aluno tenha conta para entrar no painel após o pagamento.
+                try {
+                    await AuthService.ensureUserForOrder({ nome, email: normalizedEmail });
+                } catch (accountError) {
+                    console.error('Erro ao preparar conta do aluno:', accountError.message);
+                }
 
                 try {
                     await registrarFiltroUsuario({
@@ -246,6 +316,12 @@ const createPreference = async (req, res) => {
 
                         cupom_mensagem:
                             cupomMensagem,
+
+                        subscription_code:
+                            subscriptionRecord?.subscription_code || null,
+
+                        assinatura_digital_hash:
+                            subscriptionRecord?.assinatura_digital_hash || null,
                     });
             } catch (error) {
                 if (trialReserved) {
@@ -301,21 +377,42 @@ const createPreference = async (req, res) => {
                     });
             }
         }
-        const pedidoExistente =
-            await OrderModel.findPendingOrder(normalizedEmail, plan);
+        const pedidoExistente = !cupomCodigo
+            ? await OrderModel.findPendingOrder(normalizedEmail, plan)
+            : null;
 
         if (pedidoExistente && pedidoExistente.preference_id) {
-            console.info(
-                `[Checkout] Pedido pendente reutilizado: ${pedidoExistente.order_id}`
-            );
-
-            let initPoint = null;
+            let filtroAtual = null;
             try {
-                const mpPref = await preference.get({ id: pedidoExistente.preference_id });
-                initPoint = mpPref.init_point || mpPref.sandbox_init_point || null;
+                filtroAtual = await buscarFiltroUsuario(normalizedEmail);
             } catch (_) { }
 
+            const metodoCompativel = !filtroAtual?.pagamento || filtroAtual.pagamento === metodoPagamento;
+            let initPoint = null;
+            if (metodoCompativel) {
+                try {
+                    const mpPref = await preference.get({ id: pedidoExistente.preference_id });
+                    const prefAmount = Number(mpPref?.items?.[0]?.unit_price);
+                    const prefValida = !mpPref?.preference_expired &&
+                        Number.isFinite(prefAmount) &&
+                        Math.abs(prefAmount - Number(productPrice)) <= 0.01;
+                    if (prefValida) {
+                        initPoint = mpPref.init_point || mpPref.sandbox_init_point || null;
+                    }
+                } catch (_) { }
+            }
+
             if (initPoint) {
+                let existingSub = null;
+                try {
+                    existingSub = await SubscriptionService.ensureSyncedSubscription({
+                        orderId: pedidoExistente.order_id
+                    });
+                } catch (_) { }
+
+                console.info(
+                    `[Checkout] Pedido pendente reutilizado: ${pedidoExistente.order_id}`
+                );
                 return res
                     .status(200)
                     .json({
@@ -336,6 +433,12 @@ const createPreference = async (req, res) => {
 
                         cupom_mensagem:
                             cupomMensagem,
+
+                        subscription_code:
+                            existingSub?.subscription_code || null,
+
+                        assinatura_digital_hash:
+                            existingSub?.assinatura_digital_hash || null,
                     });
             }
         }
@@ -386,13 +489,13 @@ const createPreference = async (req, res) => {
 
             back_urls: {
                 success:
-                    `${safeFrontendUrl}/sucesso.html`,
+                    `${safeFrontendUrl}/sucesso.html?order_id=${encodeURIComponent(orderId)}`,
 
                 failure:
-                    `${safeFrontendUrl}/falha.html`,
+                    `${safeFrontendUrl}/falha.html?order_id=${encodeURIComponent(orderId)}`,
 
                 pending:
-                    `${safeFrontendUrl}/pendente.html`
+                    `${safeFrontendUrl}/pendente.html?order_id=${encodeURIComponent(orderId)}`
             },
 
             auto_return:
@@ -422,6 +525,22 @@ const createPreference = async (req, res) => {
         }
         await OrderModel.updatePreferenceId(orderId, mpResponse.id);
         await OrderModel.updateOrderStatusByPayment(null, 'pendente', orderId);
+
+        let subscriptionRecord = null;
+        try {
+            subscriptionRecord = await SubscriptionService.registerPendingSubscription({
+                orderId,
+                mpPreapprovalId: null,
+                nome,
+                email: normalizedEmail,
+                plano: plan,
+                valorMensal: productPrice,
+                cupom: cupomCodigo,
+                desconto: descontoAplicado
+            });
+        } catch (subError) {
+            console.error('Erro ao registrar assinatura digital (avulso):', subError);
+        }
 
         try {
             await registrarFiltroUsuario({
@@ -464,6 +583,12 @@ const createPreference = async (req, res) => {
 
                 cupom_mensagem:
                     cupomMensagem,
+
+                subscription_code:
+                    subscriptionRecord?.subscription_code || null,
+
+                assinatura_digital_hash:
+                    subscriptionRecord?.assinatura_digital_hash || null,
             });
     } catch (error) {
         console.error(

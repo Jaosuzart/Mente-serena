@@ -79,6 +79,7 @@ class OrderModel {
                 AND status = 'pendente'
                 AND preference_id IS NOT NULL
                 AND preference_id != ''
+                AND created_at >= DATE_SUB(NOW(), INTERVAL 24 HOUR)
                 ORDER BY created_at DESC
                 LIMIT 1
                 `,
@@ -95,6 +96,15 @@ class OrderModel {
     ) {
         const cleanPaymentId = sanitizePaymentId(paymentId);
 
+        let guardClause = '';
+        if (status === 'pendente' || status === 'erro_mp' || status === 'recusado') {
+            guardClause = "AND (status IS NULL OR status NOT IN ('aprovado', 'cancelado', 'reembolsado'))";
+        } else if (status === 'aprovado' || status === 'pausado') {
+            guardClause = "AND (status IS NULL OR status NOT IN ('cancelado', 'reembolsado'))";
+        } else if (status === 'cancelado') {
+            guardClause = "AND (status IS NULL OR status != 'reembolsado')";
+        }
+
         const [result] =
             await db.query(
                 `
@@ -103,6 +113,7 @@ class OrderModel {
                     status = ?,
                     payment_id = COALESCE(?, payment_id)
                 WHERE order_id = ?
+                ${guardClause}
                 `,
                 [
                     status,
@@ -168,6 +179,57 @@ class OrderModel {
             );
 
         return rows[0] || null;
+    }
+
+    static async findByAnyIdentifier(identifier) {
+        const clean = sanitizePaymentId(identifier);
+        if (!clean) return null;
+
+        const [rows] = await db.query(
+            `
+            SELECT *
+            FROM pedidos
+            WHERE order_id = ?
+               OR preference_id = ?
+               OR (payment_id = ? AND payment_id != 'null')
+            ORDER BY created_at DESC
+            LIMIT 1
+            `,
+            [clean, clean, clean]
+        );
+
+        return rows[0] || null;
+    }
+
+    static async findApprovedByEmail(email) {
+        const [rows] = await db.query(
+            `
+            SELECT *
+            FROM pedidos
+            WHERE LOWER(TRIM(email)) = ?
+              AND status = 'aprovado'
+            ORDER BY created_at DESC
+            LIMIT 1
+            `,
+            [normalizeEmail(email)]
+        );
+
+        return rows[0] || null;
+    }
+
+    static async listByEmail(email, limit = 20) {
+        const [rows] = await db.query(
+            `
+            SELECT order_id, nome, email, plano, status, created_at
+            FROM pedidos
+            WHERE LOWER(TRIM(email)) = ?
+            ORDER BY created_at DESC
+            LIMIT ?
+            `,
+            [normalizeEmail(email), Number(limit) || 20]
+        );
+
+        return rows;
     }
 
     static async countTrials() {

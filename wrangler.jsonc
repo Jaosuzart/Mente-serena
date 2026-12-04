@@ -16,6 +16,9 @@
       "/claim_free_spot/*",
       "/webhook",
       "/webhook/*",
+      "/ipn",
+      "/ipn/*",
+      "/health",
       "/api/*"
     ],
     "html_handling": "auto-trailing-slash",

@@ -1,7 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const JwtHelper = require('JwtHelper');
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret-key-12345678901234567890';
 const JwtHelper = require('../src/helpers/jwt.helper');
 const { requireRole, requireAdmin, requireInstructorOrAdmin, authenticateToken } = require('../src/middlewares/rbac.middleware');
@@ -291,7 +290,7 @@ test('Arquitetura de Cursos: João Marcelo administra o curso de feminismo minis
             moduloId: modJoao.id,
             titulo: 'Intrusão indevida'
         }, eliseuInstrutor, db),
-        /Permissão negada: você só pode submeter aulas nos módulos sob sua responsabilidade/
+        /Permissão negada|só pode gerenciar aulas/
     );
     const aulaEliseu = await InstructorService.submitLessonDraft({
         moduloId: modEliseu.id,

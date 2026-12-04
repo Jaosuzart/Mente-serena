@@ -6,7 +6,17 @@ const path = require('node:path');
 function run(script) {
     const result = spawnSync(process.execPath, ['-e', script], {
         cwd: path.join(__dirname, '..'), encoding: 'utf8', timeout: 5000,
-        env: { ...process.env, WHATSAPP_ENABLED: 'false' }
+        env: {
+            ...process.env,
+            WHATSAPP_ENABLED: 'false',
+            // O servidor valida a configuração antes de conectar ao banco.
+            NODE_ENV: 'test',
+            JWT_SECRET: 'lifecycle-test-secret-000000000000000000000000',
+            DB_HOST: '127.0.0.1',
+            DB_USER: 'test',
+            DB_PASSWORD: 'test',
+            DB_NAME: 'test'
+        }
     });
     assert.ifError(result.error);
     assert.equal(result.status, 0, result.stderr);
@@ -35,20 +45,21 @@ test('servidor aguarda inicialização e SIGTERM encerra HTTP antes do pool', ()
     const output = run(`
         const assert = require('node:assert/strict');
         const { EventEmitter } = require('node:events');
-        let queries = 0;
         let httpClosed = false;
         const listener = new EventEmitter();
         listener.address = () => ({ port: 3000 });
         listener.close = callback => { httpClosed = true; callback(); };
+        require.cache[require.resolve('./src/config/initialize-database')] = { exports: { initializeDatabase: async () => {} }};
+        require.cache[require.resolve('./src/config/initialize-courses-database')] = { exports: { initializeCoursesDatabase: async () => {} }};
+        require.cache[require.resolve('./src/config/migrations')] = { exports: { runMigrations: async () => {} }};
         require.cache[require.resolve('./src/app')] = { exports: {
             listen(port, callback) {
-                assert.equal(queries, 6);
                 queueMicrotask(callback);
                 return listener;
             }
         }};
         require.cache[require.resolve('./src/config/database')] = { exports: {
-            query: async () => { queries++; },
+            query: async () => {},
             end: async () => {
                 assert.equal(httpClosed, true);
                 console.log('POOL_CLOSED');

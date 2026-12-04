@@ -1,6 +1,6 @@
-cat << 'EOF' > src/scripts/migrate_db.js
 require('dotenv').config();
 const db = require('../config/database');
+
 async function run() {
     await db.query('ALTER TABLE pedidos MODIFY COLUMN preference_id VARCHAR(100) NULL');
     console.log('✅ preference_id agora aceita NULL');
@@ -11,11 +11,11 @@ async function run() {
     );
     console.log(`✅ payment_id saneado (${cleanResult.affectedRows} registro(s) corrigido(s))`);
 
-    process.exit(0);
+    await db.end();
 }
 
-run().catch((err) => {
+run().catch(async (err) => {
     console.error('Erro na migração:', err);
+    try { await db.end(); } catch (_) { }
     process.exit(1);
 });
-EOF
