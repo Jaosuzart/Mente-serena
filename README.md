@@ -5,12 +5,13 @@
   Uma plataforma moderna e segura para venda e entrega do curso "Mente Serena - Acesso Completo". <br/>
   Construída com foco em performance, experiência do usuário (UI/UX Premium) e conversão.
 </p>
+Imagem principal do projeto:
+<img width="4080" height="2406" alt="imagem 1" src="https://github.com/user-attachments/assets/2d7ee097-ac39-4701-a2e1-efcd4405f3ee" />
 
 ## 🚀 Sobre o Projeto
 O **Mente Serena** é uma landing page e plataforma de checkout altamente otimizada, criada com Node.js e Vanilla JS. A plataforma integra diretamente com o **Mercado Pago** para pagamentos transparentes e possui um robô de **WhatsApp** embutido (via Baileys) para suporte e automação. 
 O projeto conta com uma UI refinada (Modo Noturno / Glassmorphism), políticas de rate-limiting contra ataques DDoS, sanitização de inputs e verificação criptográfica de Webhooks para garantir total segurança financeira.
 Print do projeto:
-<img width="1375" height="704" alt="image" src="https://github.com/user-attachments/assets/ef7318ca-cb1e-4501-adcf-2ed461b5ced1" />
 ## 🛠️ Tecnologias Utilizadas
 ### Frontend
 - **HTML5 & CSS3** (com tipografia do Google Fonts e animações suaves)
