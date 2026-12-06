@@ -1,311 +1,172 @@
-<h1 align="center">🌱 Mente Serena</h1>
-
+<h1 align="center">
+  🌱 Mente Serena - Plataforma de Cursos
+</h1>
 <p align="center">
-  Plataforma de cursos online com checkout transparente no Mercado Pago, área do aluno,
-  painel do instrutor, teste grátis de 15 dias e bot de WhatsApp.<br/>
-  Feita em Node.js + Express, com frontend em HTML/CSS/JS puro.
-</p>
-
-<p align="center">
-  <img alt="Node" src="https://img.shields.io/badge/Node.js-%E2%89%A522-339933?logo=node.js&logoColor=white" />
-  <img alt="Express" src="https://img.shields.io/badge/Express-4.x-000000?logo=express&logoColor=white" />
-  <img alt="MySQL" src="https://img.shields.io/badge/MySQL-8.x-4479A1?logo=mysql&logoColor=white" />
-  <img alt="Mercado Pago" src="https://img.shields.io/badge/Mercado%20Pago-SDK%20v2-00B1EA" />
+  Uma plataforma moderna e segura para venda e entrega do curso "Mente Serena - Acesso Completo". <br/>
+  Construída com foco em performance, experiência do usuário (UI/UX Premium) e conversão.
 </p>
 
 Imagem principal do projeto:
 <img width="4080" height="2406" alt="imagem 1" src="https://github.com/user-attachments/assets/2d7ee097-ac39-4701-a2e1-efcd4405f3ee" />
 
+## 🚀 Sobre o Projeto
+O **Mente Serena** é uma plataforma de cursos e checkout altamente otimizada, criada com Node.js e Vanilla JS. A plataforma integra diretamente com o **Mercado Pago** para pagamentos transparentes e possui um robô de **WhatsApp** embutido (via Baileys) para suporte e automação.
+O projeto conta com uma UI refinada (Modo Noturno / Glassmorphism), políticas de rate-limiting contra ataques DDoS, sanitização de inputs e verificação criptográfica de Webhooks para garantir total segurança financeira.
+
 Print do projeto:
-<img width="1375" height="704" alt="image" src="https://github.com/user-attachments/assets/ef7318ca-cb1e-4501-adcf-2ed461b5ced1" />
+<img width="1375" height="704" alt="Print do projeto" src="https://github.com/user-attachments/assets/ef7318ca-cb1e-4501-adcf-2ed461b5ced1" />
+
+## 🛠️ Tecnologias Utilizadas
+### Frontend
+- **HTML5 & CSS3** (com tipografia do Google Fonts e animações suaves)
+- **Bootstrap 5.3.3** (Layout responsivo e utilitários)
+- **Vanilla JavaScript** (Sem frameworks pesados para garantir velocidade máxima de carregamento)
+- **Integração Frontend Mercado Pago** (Wallet Bricks)
+### Backend
+- **Node.js & Express** (API e Servidor Web)
+- **MySQL2** (Banco de dados hospedado na Aiven, via Pools de conexão)
+- **Mercado Pago SDK** (Integração Oficial v2)
+- **Baileys (@whiskeysockets/baileys)** (Conexão e disparo de mensagens via WhatsApp)
+
+### Segurança & Infraestrutura
+- **Express Rate Limit** (Prevenção de ataques Brute-force e DDoS)
+- **Helmet** (Proteção de cabeçalhos HTTP)
+- **Autenticação de Webhooks** (HMAC-SHA256)
+- **JWT (JSON Web Tokens)** (Autenticação de usuários, alunos e instrutores)
+- **Crypto** (Geração de UUIDs e Hashes seguros)
 
 ---
-
-## 📌 Índice
-
-- [O que é o projeto](#-o-que-é-o-projeto)
-- [Funcionalidades](#-funcionalidades)
-- [Tecnologias](#-tecnologias)
-- [Requisitos](#-requisitos)
-- [Instalação em 5 passos](#-instalação-em-5-passos)
-- [Variáveis de ambiente](#-variáveis-de-ambiente)
-- [Comandos do dia a dia](#-comandos-do-dia-a-dia)
-- [Como o servidor inicia](#-como-o-servidor-inicia)
-- [Rotas da API](#-rotas-da-api)
-- [Estrutura de pastas](#-estrutura-de-pastas)
-- [Segurança](#-segurança)
-- [Publicação (deploy)](#-publicação-deploy)
-- [Solução de problemas](#-solução-de-problemas)
-- [Limites conhecidos](#-limites-conhecidos)
-- [Testes](#-testes)
+## ⚙️ Funcionalidades
+- ✅ **Checkout Transparente**: Integração fluída com Mercado Pago.
+- ✅ **Webhooks Seguros**: Escuta de pagamentos aprovados e atualização do status no Banco de Dados em tempo real, verificando a assinatura digital do Mercado Pago.
+- ✅ **Sistema de Cupons**: Lógica de descontos e rastreamento de quem utilizou.
+- ✅ **WhatsApp Integrado**: O próprio servidor inicia uma instância do WhatsApp Web via terminal, permitindo que a plataforma envie confirmações automáticas para os clientes!
+- ✅ **Área do Aluno e Painel do Instrutor**: login com JWT, aulas com progresso salvo e publicação de cursos pelo instrutor.
+- ✅ **Teste Grátis de 15 dias**: vagas limitadas por `FREE_SPOTS_LIMIT`, uma por e-mail, com reserva transacional.
+- ✅ **Banco de Dados MySQL**: Registro de `pedidos` e `filtros_usuarios` salvos na Aiven com conexão SSL.
+- ✅ **Design Premium Noturno**: UI focada em elegância (Cores HSL harmoniosas e micro-animações).
 
 ---
+## 📦 Como rodar o projeto localmente
 
-## 🧘 O que é o projeto
+### 1. Pré-requisitos
+- Node.js (**v22 ou superior** — é o mínimo exigido pelo `package.json`)
+- Uma conta de Desenvolvedor no Mercado Pago (Credenciais de Teste e Produção)
+- MySQL / Banco de Dados (ex: Aiven)
+- WhatsApp no celular para escanear o QR Code de autenticação do bot (opcional).
 
-O **Mente Serena** começou como uma landing page e virou uma plataforma de cursos:
-
-- **Visitante** vê a página de vendas, pode pegar o **teste grátis de 15 dias** (limitado a
-  `FREE_SPOTS_LIMIT` vagas, uma por e-mail) e comprar pelo checkout transparente.
-- **Aluno** entra com login próprio e assiste às aulas na área do aluno, com progresso salvo.
-- **Instrutor** usa um painel para publicar e organizar cursos e aulas.
-- **Pagamentos** são confirmados por webhook: quando o Mercado Pago avisa que o pagamento foi
-  aprovado, o pedido muda de status no banco e o cliente recebe a confirmação.
-
-O site (HTML/CSS/JS) pode ser servido pelo próprio Express ou publicado separadamente na
-Cloudflare, com a API rodando no Render.
-
----
-
-## ✅ Funcionalidades
-
-| Área | O que existe hoje |
-|---|---|
-| Vendas | Checkout transparente Mercado Pago (Wallet Bricks), planos em `src/config/plans.js` |
-| Teste grátis | 15 dias, virando Plano Básico de R$ 20/mês depois; reserva de vaga transacional |
-| Cupons | Validação de cupom, regras de desconto e registro de quem usou |
-| Pagamentos | Webhook com assinatura HMAC-SHA256, IPN clássico opcional, atualização de status |
-| Aluno | Login (JWT), área do aluno, marcação de aulas concluídas |
-| Instrutor | Painel para criar/editar cursos e aulas |
-| WhatsApp | Bot opcional (Baileys) que envia mensagens automáticas, com QR Code no terminal |
-| Design | Interface noturna, micro-animações, responsiva |
-
----
-
-## 🛠 Tecnologias
-
-**Backend** — Node.js ≥ 22, Express 4, MySQL (driver `mysql2` com pool), SDK oficial
-`mercadopago` v2, `jsonwebtoken`, `helmet`, `express-rate-limit`, `pino` (logs) e
-`@whiskeysockets/baileys` (WhatsApp).
-
-**Frontend** — HTML5, CSS3, Bootstrap 5.3.3 e JavaScript puro (sem framework).
-
-**Infra** — MySQL na Aiven (conexão com TLS), API no Render e site na Cloudflare
-(veja `wrangler.jsonc`, `src/cloudflare-worker.mjs` e `docs/cloudflare-deploy.md`).
-
----
-
-## 📋 Requisitos
-
-- **Node.js 22 ou superior** (o `package.json` exige `>=22`).
-- Um banco **MySQL** acessível (local ou Aiven).
-- Credenciais do **Mercado Pago** (teste e produção).
-- *(Opcional)* WhatsApp no celular para ler o QR Code do bot.
-
----
-
-## 🚀 Instalação em 5 passos
-
+### 2. Instalação
 ```bash
-# 1. Baixe o projeto
+# Clone o repositório ou acesse a pasta do projeto
 git clone https://github.com/Jaosuzart/Mente-serena.git
 cd Mente-serena
 
-# 2. Instale as dependências
-npm ci          # ou npm install
-
-# 3. Crie o seu arquivo de ambiente
-#    Windows (PowerShell):  Copy-Item .env.example .env
-#    Linux/macOS:           cp .env.example .env
-#    Depois abra o .env e preencha os segredos (veja a seção abaixo)
-
-# 4. Confira se o ambiente está completo antes de subir
-npm run check
-
-# 5. Suba o servidor
-npm start
+# Instale as dependências do Node.js
+npm ci        # ou npm install
 ```
 
-Abra **http://localhost:3000** (ou a porta definida em `PORT`).
+### 3. Configuração do Banco de Dados
+Não é preciso rodar script nenhum: **as tabelas são criadas e atualizadas automaticamente
+quando o servidor inicia** (`src/server.js` chama `initializeDatabase`,
+`initializeCoursesDatabase` e `runMigrations`). Basta o banco MySQL estar no ar e as
+credenciais do `.env` estarem corretas.
 
-As tabelas do banco são criadas/atualizadas automaticamente no boot
-(`initializeDatabase`, `initializeCoursesDatabase` e `runMigrations`). O script
-`npm run seed:courses` popula um curso de exemplo, e `npm run create:admin` cria o
-primeiro usuário administrador.
+Para deixar o banco com dados de exemplo depois da primeira subida:
+```bash
+npm run seed:courses   # cria um curso de exemplo
+npm run create:admin   # cria o primeiro usuário administrador
+```
 
-> Em desenvolvimento, prefira `npm run dev`: ele libera a porta antes de iniciar e
-> reinicia sozinho a cada alteração. Se o WhatsApp estiver ligado
-> (`WHATSAPP_ENABLED=true`), um QR Code aparece no terminal.
+### 4. Configuração das Variáveis de Ambiente (.env)
+Crie um arquivo `.env` na raiz do projeto (se não existir) com base no `.env.example`:
 
----
+```bash
+# Windows (PowerShell)
+Copy-Item .env.example .env
+```
 
-## 🔐 Variáveis de ambiente
+E preencha as variáveis cruciais:
 
-O `.env.example` é o modelo completo. Resumo dos grupos:
+```env
+# Servidor
+PORT=3000
+NODE_ENV=development
+FRONTEND_URL=http://localhost:3000
 
-**Servidor**
-| Variável | Para que serve |
-|---|---|
-| `PORT` | Porta HTTP (padrão `3000`; o Render injeta a dele) |
-| `NODE_ENV` | `development` ou `production` (em produção as verificações de segurança são mais rígidas) |
-| `LOG_LEVEL` | `trace`, `debug`, `info`, `warn`, `error`, `fatal` ou `silent` |
-| `FRONTEND_URL` | URL do site **sem barra no final** (ex.: `https://menteserena.life`) |
-| `CORS_ORIGIN` | Origens extras liberadas no CORS, separadas por vírgula |
+# Segurança (OBRIGATÓRIO)
+# Gere com: node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+JWT_SECRET=troque-por-um-valor-aleatorio-de-64-caracteres-ou-mais
+JWT_REFRESH_SECRET=troque-por-outro-valor-aleatorio-diferente
 
-**Segurança (obrigatório)**
-| Variável | Observação |
-|---|---|
-| `JWT_SECRET` | Mínimo 32 caracteres, aleatório e único |
-| `JWT_REFRESH_SECRET` | Deve ser **diferente** do `JWT_SECRET` |
-| `ADMIN_TOKEN` | Token do painel administrativo do WhatsApp (header `x-admin-token`) |
+# Banco de Dados (MySQL)
+DB_HOST=seu_host.aivencloud.com
+DB_PORT=13329
+DB_USER=avnadmin
+DB_PASSWORD=sua_senha
+DB_NAME=defaultdb
+DB_SSL=true
 
-Gere segredos com: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`
+# Mercado Pago
+MP_ACCESS_TOKEN=APP_USR-sua-chave-secreta-de-producao-ou-teste
+MP_WEBHOOK_SECRET=seu_webhook_secret_do_mercadopago
+MP_WEBHOOK_URL=https://menteserena.life/webhook
 
-**Mercado Pago**
-| Variável | Observação |
-|---|---|
-| `MP_ACCESS_TOKEN` | Em produção precisa começar com `APP_USR-` |
-| `MP_WEBHOOK_SECRET` | Chave secreta do webhook (painel do Mercado Pago) |
-| `MP_WEBHOOK_URL` | URL pública que o Mercado Pago chama (aceita `/webhook` ou `/ipn`) |
-| `ALLOW_IPN` | `true` para aceitar o formato IPN antigo |
-| `MP_OAUTH_CLIENT_ID` / `MP_OAUTH_CLIENT_SECRET` / `MP_OAUTH_REDIRECT_URI` | Login com Mercado Pago (OAuth) |
+# Teste grátis (15 dias; depois R$ 20/mês)
+FREE_SPOTS_LIMIT=20
 
-**Banco de dados**
-| Variável | Observação |
-|---|---|
-| `DATABASE_URL` | Opcional; se existir, tem prioridade sobre os campos `DB_*` |
-| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | Conexão MySQL |
-| `DB_SSL` / `DB_SSL_REJECT_UNAUTHORIZED` | TLS do banco (`false` apenas para banco local) |
-| `DB_CONN_LIMIT` | Conexões por processo (padrão `10`) |
-| `DB_QUEUE_LIMIT` | Requisições esperando conexão (padrão `100`) |
-| `DB_CONNECT_TIMEOUT_MS` | Tempo máximo para conectar (padrão `10000`) |
+# WhatsApp Bot (opcional)
+WHATSAPP_ENABLED=false
+WHATSAPP_NUMBER=5511999999999
+```
 
-**WhatsApp e regras de negócio**
-| Variável | Observação |
-|---|---|
-| `WHATSAPP_ENABLED` | `true` inicia o bot; mantenha `false` em produção se não usar |
-| `WHATSAPP_NUMBER` / `WHATSAPP_WELCOME_MSG` | Número e mensagem de boas-vindas |
-| `FREE_SPOTS_LIMIT` | Vagas do teste grátis (padrão `20`) |
+> ⚠️ **Antes de subir**, rode `npm run check`: ele confere todas as variáveis sem abrir
+> conexões e lista exatamente o que está faltando. O servidor **não inicia** com
+> configuração inválida — ele mostra o problema e encerra, em vez de rodar "meio quebrado".
 
-> 🔸 O servidor **não sobe** com configuração inválida: ele lista exatamente o que falta
-> (por exemplo `JWT_SECRET não está definido`) e encerra. Isso evita rodar "meio quebrado".
+### 5. Iniciando o Servidor
+```bash
+npm start        # inicia normalmente
+npm run dev      # modo desenvolvimento: libera a porta e reinicia a cada alteração
+```
 
----
+Acesse **http://localhost:3000** no navegador (ou a porta que você definiu em `PORT`).
 
-## ⚙️ Comandos do dia a dia
-
-| Comando | O que faz |
-|---|---|
-| `npm start` | Sobe o servidor a partir de `src/server.js` |
-| `npm run dev` | Modo desenvolvimento (libera a porta + reinício automático) |
-| `npm run dev:safe` | Igual ao `dev`, sem o reinício automático |
-| `npm run kill` | Libera a porta se ela estiver presa |
-| `npm run check` | Confere as variáveis de ambiente sem abrir conexões |
-| `npm test` | Testes locais (sem pagamentos, mensagens ou banco externo) |
-| `npm run test:config` | Valida o ambiente de teste (`.env.test.local`) sem conectar |
-| `npm run test:all` | Todos os testes, incluindo os de integração |
-| `npm run lint` | Valida HTML e CSS |
-| `npm run seed:courses` | Cria curso de exemplo no banco |
-| `npm run create:admin` | Cria o primeiro usuário administrador |
-| `npm run configure:payments` | Configura planos/pagamentos |
-| `npm run planos:mp` | Consulta os planos existentes no Mercado Pago |
-| `npm run deploy:cloudflare` | Publica o site na Cloudflare |
+Se `WHATSAPP_ENABLED=true`, um QR Code aparece no terminal — leia com o celular.
 
 ---
-
-## 🧩 Como o servidor inicia
-
-1. `src/server.js` valida o ambiente (`src/config/env.js`). Erro aqui = processo encerra
-   com mensagem clara.
-2. Cria/atualiza as tabelas e roda as migrações. Banco fora do ar = o servidor **não** aceita
-   requisições.
-3. Abre a porta e passa a atender.
-4. Se `WHATSAPP_ENABLED=true`, liga o bot em segundo plano.
-5. Em `SIGINT`/`SIGTERM` (Ctrl+C, restart do Render) para de aceitar conexões, fecha o pool do
-   banco e encerra — com limite de 15 segundos.
-
-`src/app.js` apenas monta o Express e pode ser importado em testes sem abrir porta.
+## 🔒 Segurança Aplicada
+Como exigido em projetos financeiros, a plataforma Mente Serena contém:
+1. **Validação e Sanitização:** Todo input via POST e GET (nome, email, etc) é purificado removendo tags HTML e caracteres ilegais antes de entrar no MySQL.
+2. **Timing Safe Equal:** Comparações de Hash no webhook evitam *timing attacks*.
+3. **Prepared Statements:** O banco de dados utiliza `?` em todas as queries para erradicar a possibilidade de injeção de SQL (SQL Injection).
+4. **Falha rápida de configuração:** segredos fracos ou valores de exemplo (como `sua-senha-aqui`) são recusados em produção.
+5. **Rate limit** global de 600 requisições por 15 minutos por IP, isentando webhook e arquivos estáticos.
 
 ---
+## ☁️ Publicação (Deploy)
 
-## 🔌 Rotas da API
+### API no Render
+O `render.yaml` já traz a configuração pronta:
+- **Build:** `npm ci --omit=dev`
+- **Start:** `npm start` → executa `node src/server.js`
+- **Health check:** `/`
+- **Variáveis a preencher no painel:** `JWT_SECRET`, `JWT_REFRESH_SECRET`, `DB_*`,
+  `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`.
 
-**Legadas**
-| Método | Rota |
-|---|---|
-| POST | `/create_preference` |
-| POST | `/webhook` e `/ipn` |
-| POST | `/validar_cupom` |
-| POST | `/claim_free_spot` |
-| — | `/api/whatsapp/*` |
+> 🔸 **Não fixe `PORT` no painel do Render.** A plataforma define essa variável
+> automaticamente; se o app escutar outra porta, o serviço fica inacessível.
 
-**Versionadas (`/api/v1`)**
-| Área | Base |
-|---|---|
-| Autenticação (inclui OAuth Mercado Pago) | `/api/v1/auth` |
-| Cursos (público) | `/api/v1/courses` |
-| Cursos (instrutor) | `/api/v1/instructor/courses` |
-| Cursos (administração) | `/api/v1/admin/courses` |
-| Assinaturas | `/api/v1/subscriptions` |
-| Contato | `/api/v1/contact` |
-| Progresso do aluno | `/api/v1/progress` |
-
-**Saúde do serviço:** `GET /health` → `{ "status": "ok", "uptime": ... }`
+### Site na Cloudflare
+Veja `docs/cloudflare-deploy.md`, `wrangler.jsonc` e `src/cloudflare-worker.mjs`.
+Comando: `npm run deploy:cloudflare`.
 
 ---
-
-## 🗂 Estrutura de pastas
-
-| Caminho | Conteúdo |
-|---|---|
-| `src/server.js` | Inicialização do serviço (único ponto de entrada) |
-| `src/app.js` | Express, middlewares globais e rotas |
-| `src/config/` | Ambiente, banco, logger, planos, migrações |
-| `src/routes/` · `controllers/` · `services/` · `models/` | Camadas da API (rota → controller → service → model) |
-| `src/middlewares/` | Autenticação, permissões, limites, validação |
-| `src/domain/` | Dados de cursos e instrutores |
-| `src/helpers/` · `src/errors/` | Utilitários e erros padronizados |
-| `src/frontend/` | Site: HTML, CSS, JS, imagens e vídeos |
-| `src/services/filters/` | Regras internas de cupons/usuários/pagamentos (fora da pasta pública) |
-| `tests/` | Testes locais; `tests/integration/` depende de serviços externos |
-| `scripts/` | Tarefas de apoio (checar ambiente, criar admin, popular cursos, imagens) |
-| `docs/` | Guias de deploy, pagamentos, arquitetura |
-| `server.js` (raiz) | Arquivo legado mantido só para não quebrar hospedagens antigas. **Não é usado**: o comando de start é `node src/server.js` |
-
-Regras de organização completas em [`ESTRUTURA.md`](ESTRUTURA.md).
-
----
-
-## 🔒 Segurança
-
-- **Validação e sanitização** de todos os dados de entrada (POST e GET).
-- **Prepared statements** (`?`) em todas as consultas — sem concatenação de SQL.
-- **Webhook autenticado** com HMAC-SHA256 e comparação em tempo constante
-  (`timingSafeEqual`).
-- **JWT** com segredo forte validado no boot e segredo de refresh separado.
-- **Helmet** com Content Security Policy, HSTS e cabeçalhos restritivos.
-- **Rate limit** global (600 requisições / 15 min por IP), isentando webhook e arquivos
-  estáticos; webhooks e pagamentos têm limites próprios.
-- **Falha rápida** de configuração: valores de exemplo (como `sua-senha-aqui`) são recusados
-  em produção.
-- Regras de negócio sensíveis ficam em `src/services/filters/`, fora da pasta servida
-  publicamente.
-
----
-
-## ☁️ Publicação (deploy)
-
-**API no Render** (`render.yaml` já configurado):
-- Build: `npm ci --omit=dev`
-- Start: `npm start` → `node src/server.js`
-- Health check: `/`
-- Preencha no painel: `JWT_SECRET`, `JWT_REFRESH_SECRET`, `DB_*`, `MP_ACCESS_TOKEN`,
-  `MP_WEBHOOK_SECRET`. O Render define `PORT` automaticamente — **não** fixe `PORT` no painel.
-
-**Site na Cloudflare:** veja `docs/cloudflare-deploy.md`, `wrangler.jsonc` e
-`src/cloudflare-worker.mjs`. Lembre de apontar a URL da API no frontend.
-
-Guias detalhados: `docs/ativar-pagamentos.md` e `docs/sistema-assinatura.md`.
-
----
-
 ## 🧯 Solução de problemas
 
-**`Error: Cannot find module './config/env'` (ou outro módulo) ao iniciar**
-
-O Node está sendo iniciado a partir de um arquivo no lugar errado. Sempre rode a partir da
-raiz do projeto, com `npm start` (que executa `node src/server.js`). Se existir um
-`server.js` na raiz, ele precisa estar exatamente assim, para apenas encaminhar o boot:
+**`Error: Cannot find module './config/env'` ao iniciar**
+O Node está sendo iniciado a partir do arquivo errado. Rode sempre da raiz do projeto com
+`npm start` (que executa `node src/server.js`). Este erro aparece quando um `server.js` na
+raiz faz `require` de caminho incorreto — o arquivo, se existir, deve ser apenas:
 
 ```js
 // server.js (raiz) — compatibilidade com hospedagens antigas
@@ -315,51 +176,28 @@ require('./src/server').start().catch(error => {
 });
 ```
 
-**Serviço no ar mas a página não abre no Render**
+**Porta em uso** → `npm run kill` ou `npm run dev` (que já libera a porta).
 
-Confira se o app escuta a porta que a plataforma informa. O padrão é `PORT`; sem ela, o
-servidor usa `3000`, que fica inacessível no Render.
+**`Configuração de ambiente inválida`** → a mensagem lista cada campo com problema. Rode
+`npm run check` para ver tudo de uma vez.
 
-**`Configuração de ambiente inválida`**
+**Página não abre no Render, mas o serviço está no ar** → confira se o Start Command é
+`npm start` e se `PORT` não foi fixada manualmente.
 
-A mensagem lista cada campo com problema. Rode `npm run check` para ver tudo de uma vez.
+**Banco recusa conexão** → verifique `DB_SSL=true` e, na Aiven, se o IP do servidor está
+liberado. Para MySQL local, use `DB_SSL=false`.
 
-**Porta em uso**
-
-`npm run kill` ou `npm run dev` (que já libera a porta).
-
-**WhatsApp não conecta**
-
-O bot exige `WHATSAPP_ENABLED=true`, internet estável e leitura do QR Code. Ele é local:
-apenas **um** processo pode estar logado por vez.
-
-**Banco recusa conexão**
-
-Verifique `DB_SSL=true` e, na Aiven, se o IP do servidor está liberado. Para MySQL local,
-use `DB_SSL=false`.
+**WhatsApp não conecta** → exige `WHATSAPP_ENABLED=true`, internet estável e leitura do QR
+Code. Apenas **um** processo pode estar logado por vez.
 
 ---
-
-## ⚠️ Limites conhecidos
-
-- **Um processo com WhatsApp**: a sessão do bot é local (arquivos em disco). Ao rodar várias
-  instâncias, só uma deve ter `WHATSAPP_ENABLED=true`; o ideal é um serviço dedicado.
-- **Rate limit em memória**: múltiplas instâncias precisam de armazenamento compartilhado
-  (ex.: Redis) para o limite valer no conjunto.
-- **Conexões do banco**: `DB_CONN_LIMIT` vale por processo — calcule considerando todas as
-  instâncias.
-- **Idempotência do checkout** e **webhooks duráveis** (com fila/reprocessamento) ainda são
-  evoluções pendentes antes de operar em grande escala.
-- Testes locais **não substituem** a homologação com MySQL real e Mercado Pago de teste.
-
----
-
 ## 🧪 Testes
 
 ```bash
 npm test                   # testes locais, sem serviços externos
 npm run test:config        # valida o .env.test.local (sem abrir conexões)
 npm run test:integration   # requer MySQL + Mercado Pago de teste
+npm run lint               # valida HTML e CSS
 ```
 
 Os testes de integração leem apenas `.env.test.local` (arquivo ignorado pelo Git), criam
@@ -369,5 +207,41 @@ Mercado Pago somente para leitura. O teste de prontidão falha se a conta não f
 comprador de teste e validação do webhook.
 
 ---
+## 🧰 Comandos úteis
 
-<p align="center">Feito com dedicação para maximizar a tranquilidade e a conversão do <strong>Mente Serena</strong> 🧘‍♂️✨</p>
+| Comando | O que faz |
+|---|---|
+| `npm start` | Sobe o servidor (`src/server.js`) |
+| `npm run dev` | Desenvolvimento com reinício automático |
+| `npm run dev:safe` | Igual ao `dev`, sem reinício automático |
+| `npm run kill` | Libera a porta se estiver presa |
+| `npm run check` | Confere as variáveis de ambiente |
+| `npm test` | Testes locais |
+| `npm run test:all` | Todos os testes, incluindo integração |
+| `npm run seed:courses` | Cria curso de exemplo |
+| `npm run create:admin` | Cria o primeiro administrador |
+| `npm run planos:mp` | Consulta os planos no Mercado Pago |
+| `npm run deploy:cloudflare` | Publica o site na Cloudflare |
+
+---
+# Mente-serena
+## Manutenção e limites operacionais
+- `npm test`: executa testes locais de validação, configuração, inicialização e rotas HTTP, sem pagamentos, mensagens ou acesso ao banco externo.
+- `src/app.js` exporta a aplicação Express sem abrir a porta nem iniciar integrações ao ser importado. Para subir o serviço, use `npm start` (equivalente a `node src/server.js`).
+- `src/server.js` prepara as tabelas de controle do teste grátis antes de aceitar requisições. Uma falha no banco aborta a inicialização. Em SIGINT/SIGTERM, o servidor para de aceitar conexões e encerra o pool, com prazo máximo de 15 segundos.
+- As regras internas de cupons, usuários e pagamentos ficam em `src/services/filters`, fora da pasta pública. O catálogo aceito pelo checkout está em `src/config/plans.js`.
+- `DB_CONN_LIMIT` limita conexões por processo (padrão 10); `DB_QUEUE_LIMIT` limita requisições aguardando conexão (padrão 100); `DB_CONNECT_TIMEOUT_MS` limita o estabelecimento da conexão (padrão 10000 ms). Valores inválidos interrompem a inicialização. Fila cheia produz erro, em vez de acumular espera sem limite.
+- `DATABASE_URL`, quando definida, tem prioridade sobre os campos `DB_*` de conexão. Sem URL, as credenciais são passadas diretamente ao driver, preservando caracteres especiais. `DB_SSL=false` permite conexão local sem TLS; a política de certificados existente foi preservada.
+
+### Antes de executar várias instâncias
+Estas melhorias não tornam o sistema automaticamente distribuído. O limite de conexões deve considerar a soma de todos os processos. O rate limit atual usa memória local; múltiplas instâncias precisam compartilhar seu armazenamento. A sessão WhatsApp ainda é local: mantenha apenas um processo com `WHATSAPP_ENABLED=true` e planeje um serviço dedicado para compartilhar seu estado. Os endpoints de status das demais instâncias não representam o processo do bot.
+
+O teste grátis dura 15 dias e depois renova no Plano Básico por R$ 20/mês. A reserva de vagas é transacional, respeita `FREE_SPOTS_LIMIT` (padrão 20) e permite somente um teste por e-mail. Idempotência completa do checkout e tratamento durável de webhooks permanecem como trabalho adicional antes de operar em grande escala. Os testes locais não substituem a homologação com MySQL e Mercado Pago de teste.
+
+### Testes de integração externos
+Execute `npm run test:integration` para verificar a conexão MySQL, o schema necessário, as consultas dos modelos em tabelas temporárias, o limite de fila e a autenticação no Mercado Pago. O comando exige `.env.test.local` preenchido e não utiliza `.env` nem credenciais herdadas do sistema. Execute `npm run test:config` para verificar os campos sem abrir conexões. O arquivo `.env.test.local` já é ignorado pelo Git e deve conter a configuração completa do ambiente de teste.
+
+Os testes não alteram tabelas permanentes, não leem registros de clientes e não criam pagamentos ou assinaturas. Tabelas temporárias são destruídas ao encerrar a conexão. A conta Mercado Pago é consultada em modo somente leitura e o teste de prontidão falha se ela não tiver a identificação `test_user`. Aprovar esses testes não equivale a concluir uma compra: a homologação de criação e aprovação de assinatura exige vendedor e comprador de teste e validação do webhook.
+
+---
+Feito com dedicação para maximizar a tranquilidade e a conversão do **Mente Serena**! 🧘‍♂️✨
