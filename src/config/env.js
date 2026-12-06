@@ -5,6 +5,8 @@
  * ao banco. Assim o processo não sobe "meio quebrado".
  *
  * Uso: src/server.js chama assertEnv() logo no início de start().
+ * Retorno: objeto normalizado (port numérico, flags booleanas) — evita leitura
+ * crua de process.env espalhada pelo código.
  */
 
 // Valores que aparecem nos arquivos de exemplo e NUNCA devem ir para produção.
@@ -23,6 +25,17 @@ const VALORES_INSEGUROS = new Set([
 
 // Tamanho mínimo aceitável para segredos de assinatura.
 const TAMANHO_MINIMO_SEGREDO = 32;
+
+// Bounds aceitáveis para cada inteiro. Fecha o furo de aceitar valores absurdos
+// (ex.: DB_CONNECT_TIMEOUT_MS=9999999999) que passavam na validação anterior.
+const LIMITES_INTEIROS = {
+    FREE_SPOTS_LIMIT:     { min: 1,    max: 10000 },
+    DB_CONN_LIMIT:        { min: 1,    max: 100 },
+    DB_QUEUE_LIMIT:       { min: 0,    max: 1000 },
+    DB_CONNECT_TIMEOUT_MS:{ min: 1000, max: 60000 },
+};
+
+const LOG_LEVELS = ['trace', 'debug', 'info', 'warn', 'error', 'fatal', 'silent'];
 
 function estaVazio(value) {
     return typeof value !== 'string' || value.trim() === '';
@@ -51,10 +64,15 @@ function validarUrl(value, nome, errors) {
     }
 }
 
+function normalizarInteiro(value, fallback) {
+    if (estaVazio(value)) return fallback;
+    return Number(value);
+}
+
 /**
  * Valida as variáveis obrigatórias do ambiente.
  * @param {NodeJS.ProcessEnv} env
- * @returns {true} quando tudo está correto.
+ * @returns {object} ambiente normalizado (port numérico, flags booleanas).
  * @throws {Error} com a lista de problemas encontrados.
  */
 function assertEnv(env = process.env) {
@@ -107,12 +125,17 @@ function assertEnv(env = process.env) {
         }
     }
 
-    // ── Pesos e limites numéricos ───────────────────────────────────────────
-    for (const key of ['FREE_SPOTS_LIMIT', 'DB_CONN_LIMIT', 'DB_QUEUE_LIMIT', 'DB_CONNECT_TIMEOUT_MS']) {
+    // ── Log ─────────────────────────────────────────────────────────────────
+    if (!estaVazio(env.LOG_LEVEL) && !LOG_LEVELS.includes(env.LOG_LEVEL)) {
+        errors.push(`LOG_LEVEL inválido (use: ${LOG_LEVELS.join(', ')}).`);
+    }
+
+    // ── Pesos e limites numéricos (com bounds) ──────────────────────────────
+    for (const [key, { min, max }] of Object.entries(LIMITES_INTEIROS)) {
         if (estaVazio(env[key])) continue;
         const parsed = Number(env[key]);
-        if (!Number.isSafeInteger(parsed) || parsed <= 0) {
-            errors.push(`${key} deve ser um inteiro positivo.`);
+        if (!Number.isSafeInteger(parsed) || parsed < min || parsed > max) {
+            errors.push(`${key} deve ser um inteiro entre ${min} e ${max}.`);
         }
     }
 
@@ -124,7 +147,21 @@ function assertEnv(env = process.env) {
         );
     }
 
-    return true;
+    // Retorna o ambiente normalizado. Mantém compatibilidade com chamadas que
+    // ignoravam o retorno (antes era `true`, agora é objeto — truthy também).
+    return {
+        nodeEnv: env.NODE_ENV || 'development',
+        producao,
+        port: normalizarInteiro(env.PORT, 3000),
+        whatsappEnabled: env.WHATSAPP_ENABLED === 'true',
+        logLevel: env.LOG_LEVEL || (producao ? 'info' : 'debug'),
+        frontendUrl: env.FRONTEND_URL || null,
+        databaseUrl: env.DATABASE_URL || null,
+        freeSpotsLimit: normalizarInteiro(env.FREE_SPOTS_LIMIT, 0),
+        dbConnLimit: normalizarInteiro(env.DB_CONN_LIMIT, 10),
+        dbQueueLimit: normalizarInteiro(env.DB_QUEUE_LIMIT, 0),
+        dbConnectTimeoutMs: normalizarInteiro(env.DB_CONNECT_TIMEOUT_MS, 10000),
+    };
 }
 
 module.exports = { assertEnv, VALORES_INSEGUROS };

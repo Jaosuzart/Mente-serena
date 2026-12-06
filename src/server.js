@@ -6,12 +6,17 @@ const { initializeCoursesDatabase } = require('./config/initialize-courses-datab
 const { runMigrations } = require('./config/migrations');
 const logger = require('./config/logger');
 
+const SHUTDOWN_DEADLINE_MS = 15000;
+
 async function start() {
     let server;
 
     // Falha rápido e com mensagem clara se faltar configuração essencial.
+    // assertEnv() retorna o ambiente já normalizado (port numérico, flags),
+    // evitando leitura crua de process.env dentro do boot.
+    let config;
     try {
-        assertEnv();
+        config = assertEnv();
     } catch (error) {
         console.error(error.message);
         throw error;
@@ -22,7 +27,7 @@ async function start() {
         await initializeCoursesDatabase(pool);
         await runMigrations(pool);
 
-        const port = Number(process.env.PORT) || 3000;
+        const { port } = config;
         server = await new Promise((resolve, reject) => {
             const listener = app.listen(port, () => resolve(listener));
             listener.once('error', err => {
@@ -41,13 +46,18 @@ async function start() {
         throw error;
     }
 
-    const { port } = server.address();
-    logger.info({ port }, `Servidor iniciado em http://localhost:${port}`);
+    const { port: boundPort } = server.address();
+    logger.info({ port: boundPort }, `Servidor iniciado em http://localhost:${boundPort}`);
 
-    if (process.env.WHATSAPP_ENABLED === 'true') {
-        require('./services/whatsapp').initWhatsApp().catch(error => {
-            logger.error({ err: error.message }, 'Falha ao iniciar WhatsApp');
-        });
+    if (config.whatsappEnabled) {
+        const whatsapp = require('./services/whatsapp');
+        if (typeof whatsapp.initWhatsApp === 'function') {
+            whatsapp.initWhatsApp().catch(error => {
+                logger.error({ err: error.message }, 'Falha ao iniciar WhatsApp');
+            });
+        } else {
+            logger.warn('WHATSAPP_ENABLED=true, mas services/whatsapp não exporta initWhatsApp()');
+        }
     }
 
     let stopping = false;
@@ -55,7 +65,7 @@ async function start() {
         if (stopping) return;
         stopping = true;
         logger.info({ signal }, 'Encerrando servidor...');
-        const deadline = setTimeout(() => process.exit(1), 15000);
+        const deadline = setTimeout(() => process.exit(1), SHUTDOWN_DEADLINE_MS);
         deadline.unref();
         server.close(async error => {
             try {
@@ -72,6 +82,16 @@ async function start() {
     process.once('SIGINT', () => shutdown('SIGINT'));
 
     return server;
+}
+
+// Entrypoint único: quando este arquivo é executado diretamente (node src/server.js),
+// start() é invocado aqui. O server.js da raiz pode ser removido — ele era a origem
+// da duplicidade de requireStack no deploy do Render.
+if (require.main === module) {
+    start().catch(error => {
+        logger.error({ err: error.message }, 'Falha no boot do servidor');
+        process.exit(1);
+    });
 }
 
 module.exports = { start };
