@@ -64,6 +64,23 @@ function normalizarInteiro(value, fallback) {
     return Number(value);
 }
 
+/**
+ * Porta efetiva do servidor: PORT (número válido) ou 3000.
+ *
+ * Existe para que o Render, que publica PORT automaticamente, use sempre a
+ * porta da plataforma. Se PORT vier vazia ou inválida, o boot falha com
+ * mensagem clara em vez de subir em 3000 e ficar inacessível.
+ */
+function portaEfetiva(env, errors) {
+    if (estaVazio(env.PORT)) return 3000;
+    const porta = Number(env.PORT);
+    if (!Number.isSafeInteger(porta) || porta < 1 || porta > 65535) {
+        errors.push('PORT deve ser um inteiro entre 1 e 65535.');
+        return 3000;
+    }
+    return porta;
+}
+
 function assertEnv(env = process.env) {
     const errors = [];
     const producao = env.NODE_ENV === 'production';
@@ -120,6 +137,8 @@ function assertEnv(env = process.env) {
         }
     }
 
+    const port = portaEfetiva(env, errors);
+
     if (errors.length > 0) {
         throw new Error(
             'Configuração de ambiente inválida:\n' +
@@ -131,7 +150,7 @@ function assertEnv(env = process.env) {
     return {
         nodeEnv: env.NODE_ENV || 'development',
         producao,
-        port: normalizarInteiro(env.PORT, 3000),
+        port,
         whatsappEnabled: env.WHATSAPP_ENABLED === 'true',
         logLevel: env.LOG_LEVEL || (producao ? 'info' : 'debug'),
         frontendUrl: env.FRONTEND_URL || null,
@@ -143,4 +162,4 @@ function assertEnv(env = process.env) {
     };
 }
 
-module.exports = { assertEnv, VALORES_INSEGUROS };
+module.exports = { assertEnv, portaEfetiva, VALORES_INSEGUROS };
