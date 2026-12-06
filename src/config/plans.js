@@ -8,7 +8,7 @@ const PLANS = Object.freeze({
     trial: Object.freeze({
         id: 'trial',
         name: 'Teste Grátis (15 dias) + Básico',
-        price: 20,
+        price: 30,
         title: 'Curso Mente Serena - Teste Grátis de 15 dias (Básico)',
         productId: 'curso_mente_serena_trial_1',
         trialDays: 15,
@@ -22,7 +22,7 @@ const PLANS = Object.freeze({
     mensal1: Object.freeze({
         id: 'mensal1',
         name: 'Plano Básico',
-        price: 20,
+        price: 30,
         title: 'Curso Mente Serena - Básico (Mensal)',
         productId: 'curso_mente_serena_mensal_1',
         initialLessonsCount: 20,
@@ -35,7 +35,7 @@ const PLANS = Object.freeze({
     mensal2: Object.freeze({
         id: 'mensal2',
         name: 'Plano Intermediário',
-        price: 30,
+        price: 40,
         title: 'Curso Mente Serena - Intermediário (Mensal)',
         productId: 'curso_mente_serena_mensal_2',
         initialLessonsCount: 20,
@@ -48,7 +48,7 @@ const PLANS = Object.freeze({
     mensal3: Object.freeze({
         id: 'mensal3',
         name: 'Plano Avançado (Pro)',
-        price: 40,
+        price: 60,
         title: 'Curso Mente Serena - Avançado (Mensal)',
         productId: 'curso_mente_serena_mensal_3',
         initialLessonsCount: 20,

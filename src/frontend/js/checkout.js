@@ -27,7 +27,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const valor = descontoAtual > 0
             ? base - (base * descontoAtual / 100)
             : base;
-        // Formata no padrão brasileiro: R$ 20,00
+        // Formata no padrão brasileiro: R$ 30,00
         return valor.toFixed(2).replace('.', ',');
     }
 
