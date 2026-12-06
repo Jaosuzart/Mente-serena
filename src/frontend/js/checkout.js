@@ -20,7 +20,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let cupomValidado = null;
     let descontoAtual = 0;
-    const PRECOS = { trial: 0, mensal1: 20, mensal2: 30, mensal3: 40 };
+    // ATENÇÃO: estes valores precisam ser idênticos a src/config/plans.js.
+    // O backend é a fonte da verdade: se divergirem, o botão mostra um preço
+    // e o Mercado Pago cobra outro. Duplicidade consciente — precisa de teste.
+    const PRECOS = { trial: 0, mensal1: 30, mensal2: 40, mensal3: 60 };
 
     function getPrecoComDesconto(plano) {
         const base = PRECOS[plano] || 0;

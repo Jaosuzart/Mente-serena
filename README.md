@@ -128,6 +128,43 @@ Acesse **http://localhost:3000** no navegador (ou a porta que você definiu em `
 Se `WHATSAPP_ENABLED=true`, um QR Code aparece no terminal — leia com o celular.
 
 ---
+## 🎟️ Cupons de Desconto
+
+Os cupons ficam em `src/services/checkout/couponService.js` e são aplicados no campo
+**"Cupom de Desconto"** da página `checkout.html` (ou pela API `POST /validar_cupom`).
+
+| Cupom | Desconto | Regra |
+|---|---|---|
+| `BEMVINDO10` | 10% | Só para **novos alunos** — quem já tem pedido aprovado não consegue usar |
+| `MENTE10` | 10% | Indicação, aberto para qualquer pessoa |
+
+**Como funciona:**
+- O código é aceito com qualquer caixa e espaço sobrando (`mente10 ` vira `MENTE10`).
+- O desconto é aplicado sobre o **valor mensal do plano** e o valor final é enviado ao
+  Mercado Pago já com o desconto.
+- Cupom não vale para o **teste grátis** (o campo é desativado nesse plano).
+- Cada uso é registrado na tabela `uso_cupons` (e-mail, cupom, desconto e `order_id`).
+
+**Para criar um cupom novo:** acrescente uma entrada no objeto `CUPONS_DISPONIVEIS`:
+
+```js
+NATAL25: {
+    desconto: 25,
+    tipo: 'geral',        // 'geral' ou 'novo_usuario'
+    descricao: 'Promoção de fim de ano',
+    ativo: true,
+},
+```
+
+Depois rode `npm test` — o teste `tests/pricing-and-coupons.test.js` confere se todos os
+cupons estão ativos, em maiúsculas e com desconto válido.
+
+> ⚠️ **Limitação atual (segurança):** o cupom é escolhido no checkout e validado na hora de
+> criar a cobrança, mas o **webhook não reconfere** o código. Quem quiser endurecer isso
+> deve registrar o cupom no pedido antes de gerar a preferência e revalidar no webhook.
+> Também não existe limite de usos por cupom nem data de expiração.
+
+---
 ## 🔒 Segurança Aplicada
 Como exigido em projetos financeiros, a plataforma Mente Serena contém:
 1. **Validação e Sanitização:** Todo input via POST e GET (nome, email, etc) é purificado removendo tags HTML e caracteres ilegais antes de entrar no MySQL.
