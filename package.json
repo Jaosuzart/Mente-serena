@@ -8,8 +8,8 @@
   },
   "scripts": {
     "start": "node src/server.js",
-    "dev": "node scripts/kill-port.js && nodemon server.js",
-    "dev:safe": "node scripts/kill-port.js && nodemon server.js",
+    "dev": "node scripts/kill-port.js && nodemon src/server.js",
+    "dev:safe": "node scripts/kill-port.js && node src/server.js",
     "kill": "node scripts/kill-port.js",
     "planos:mp": "node scripts/verificar-planos-mp.js",
     "check": "node scripts/check-env.js",
