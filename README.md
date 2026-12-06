@@ -245,6 +245,18 @@ npm run test:integration   # requer MySQL + Mercado Pago de teste
 npm run lint               # valida HTML e CSS
 ```
 
+**Cobertura relevante dos testes locais** (`npm test`):
+
+| Arquivo | O que garante |
+|---|---|
+| `pricing-and-coupons.test.js` | Preços do checkout batem com a API; desconto calculado certo |
+| `coupon-rules.test.js` | Validade, limite de usos e normalização do código |
+| `password-reset-security.test.js` | Link de reset de uso único, assinatura e expiração |
+| `lifecycle.test.js` | Boot, falha de banco e encerramento gracioso |
+
+**`coupon-concurrency.test.js`** (integração) prova que a reserva de cupom é atômica: 10
+checkouts simultâneos disputando o último uso resultam em **exatamente 1** sucesso.
+
 Os testes de integração leem apenas `.env.test.local` (arquivo ignorado pelo Git), criam
 tabelas temporárias destruídas ao final, não leem dados de clientes e consultam a conta
 Mercado Pago somente para leitura. O teste de prontidão falha se a conta não for de teste

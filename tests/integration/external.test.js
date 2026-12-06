@@ -38,8 +38,23 @@ test('MySQL real: modelos de pedidos e cupons em tabelas temporárias isoladas',
         await safeQuery(connection, `CREATE TEMPORARY TABLE pedidos (
             id INT AUTO_INCREMENT PRIMARY KEY, preference_id VARCHAR(100),
             order_id VARCHAR(100), nome VARCHAR(100), email VARCHAR(254),
-            plano VARCHAR(30), status VARCHAR(30), payment_id VARCHAR(100)
+            plano VARCHAR(30), status VARCHAR(30), payment_id VARCHAR(100),
+            cupom_codigo VARCHAR(50) NULL, cupom_desconto INT NOT NULL DEFAULT 0,
+            cupom_revalidado VARCHAR(100) NULL
         )`);
+        await safeQuery(connection, `CREATE TEMPORARY TABLE cupons (
+            id INT AUTO_INCREMENT PRIMARY KEY, codigo VARCHAR(50) NOT NULL,
+            desconto INT NOT NULL, tipo VARCHAR(20) NOT NULL DEFAULT 'geral',
+            descricao VARCHAR(255) NOT NULL DEFAULT '', ativo TINYINT(1) NOT NULL DEFAULT 1,
+            validade DATE NULL, limite_usos INT NULL, usos_realizados INT NOT NULL DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            UNIQUE KEY uk_cupons_codigo (codigo)
+        )`);
+        await safeQuery(connection,
+            `INSERT INTO cupons (codigo, desconto, tipo, descricao, ativo) VALUES
+                ('BEMVINDO10', 10, 'novo_usuario', 'Boas-vindas', 1),
+                ('MENTE10', 10, 'geral', 'Indicacao', 1)`);
         await safeQuery(connection, `CREATE TEMPORARY TABLE filtros_usuarios (
             id INT AUTO_INCREMENT PRIMARY KEY, email VARCHAR(254) UNIQUE,
             plano VARCHAR(30), pagamento VARCHAR(30), cupom VARCHAR(50),
@@ -50,8 +65,11 @@ test('MySQL real: modelos de pedidos e cupons em tabelas temporárias isoladas',
         )`);
         require.cache[moduleId] = { exports: { query: (sql, values) => safeQuery(connection, sql, values) } };
         const Order = require('../../src/models/OrderModel');
-        const users = require('../../src/services/filters/userFilters');
-        const coupons = require('../../src/services/filters/couponFilters');
+        // O CupomModel guarda conexões já inicializadas por pool; limpar o
+        // cache garante que ele use a conexão de teste com a tabela temporária.
+        delete require.cache[require.resolve('../../src/models/CupomModel')];
+        const users = require('../../src/services/checkout/userService');
+        const coupons = require('../../src/services/checkout/couponService');
         const email = 'integration@example.invalid';
         assert.equal(await users.isUsuarioNovo(email), true);
         assert.equal((await coupons.validarCupom(email, 'BEMVINDO10')).valido, true);
