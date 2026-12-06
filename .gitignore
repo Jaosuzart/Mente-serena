@@ -23,6 +23,8 @@ env.*
 !.env.local
 .env.me
 .env.vault
+# Exceção: este é código-fonte (validação de variáveis), não arquivo de ambiente.
+!src/config/env.js
 
 # WhatsApp - dados de autenticação
 src/services/whatsapp/auth_info/
