@@ -4,12 +4,11 @@
  * Regra: falhar rápido e com mensagem clara ANTES de abrir porta ou conectar
  * ao banco. Assim o processo não sobe "meio quebrado".
  *
- * Uso: src/server.js chama assertEnv() logo no início de start().
- * Retorno: objeto normalizado (port numérico, flags booleanas) — evita leitura
- * crua de process.env espalhada pelo código.
+ * Retorno: objeto normalizado (port numérico, flags booleanas) — o server.js
+ * consome `config.port` e `config.whatsappEnabled` diretamente, sem ler
+ * process.env cru.
  */
 
-// Valores que aparecem nos arquivos de exemplo e NUNCA devem ir para produção.
 const VALORES_INSEGUROS = new Set([
     'troque-por-um-valor-aleatorio-de-64-caracteres-ou-mais-aqui-0000',
     'troque-por-outro-valor-aleatorio-diferente-do-jwt-secret-0',
@@ -23,16 +22,13 @@ const VALORES_INSEGUROS = new Set([
     'usuario_de_teste'
 ]);
 
-// Tamanho mínimo aceitável para segredos de assinatura.
 const TAMANHO_MINIMO_SEGREDO = 32;
 
-// Bounds aceitáveis para cada inteiro. Fecha o furo de aceitar valores absurdos
-// (ex.: DB_CONNECT_TIMEOUT_MS=9999999999) que passavam na validação anterior.
 const LIMITES_INTEIROS = {
-    FREE_SPOTS_LIMIT:     { min: 1,    max: 10000 },
-    DB_CONN_LIMIT:        { min: 1,    max: 100 },
-    DB_QUEUE_LIMIT:       { min: 0,    max: 1000 },
-    DB_CONNECT_TIMEOUT_MS:{ min: 1000, max: 60000 },
+    FREE_SPOTS_LIMIT:       { min: 1,    max: 10000 },
+    DB_CONN_LIMIT:          { min: 1,    max: 100 },
+    DB_QUEUE_LIMIT:         { min: 0,    max: 1000 },
+    DB_CONNECT_TIMEOUT_MS:  { min: 1000, max: 60000 },
 };
 
 const LOG_LEVELS = ['trace', 'debug', 'info', 'warn', 'error', 'fatal', 'silent'];
@@ -49,7 +45,6 @@ function ehSegredoFraco(value) {
     const texto = String(value).trim();
     if (texto.length < TAMANHO_MINIMO_SEGREDO) return true;
     if (ehValorInseguro(texto)) return true;
-    // Segredo repetido (ex.: "aaaa...") não tem entropia real.
     return new Set(texto).size < 10;
 }
 
@@ -69,19 +64,10 @@ function normalizarInteiro(value, fallback) {
     return Number(value);
 }
 
-/**
- * Valida as variáveis obrigatórias do ambiente.
- * @param {NodeJS.ProcessEnv} env
- * @returns {object} ambiente normalizado (port numérico, flags booleanas).
- * @throws {Error} com a lista de problemas encontrados.
- */
 function assertEnv(env = process.env) {
     const errors = [];
     const producao = env.NODE_ENV === 'production';
 
-    // ── Segredos de assinatura ──────────────────────────────────────────────
-    // JWT_SECRET é obrigatório. JWT_REFRESH_SECRET é opcional: quando ausente,
-    // jwt.helper.js reaproveita o JWT_SECRET (ver src/helpers/jwt.helper.js).
     if (estaVazio(env.JWT_SECRET)) {
         errors.push('JWT_SECRET não está definido.');
     } else if (ehSegredoFraco(env.JWT_SECRET) && (producao || ehValorInseguro(env.JWT_SECRET))) {
@@ -96,7 +82,6 @@ function assertEnv(env = process.env) {
         }
     }
 
-    // ── Banco de dados: DATABASE_URL ou os campos separados ──────────────────
     if (estaVazio(env.DATABASE_URL)) {
         for (const key of ['DB_HOST', 'DB_USER', 'DB_PASSWORD', 'DB_NAME']) {
             if (estaVazio(env[key])) {
@@ -107,7 +92,6 @@ function assertEnv(env = process.env) {
         errors.push('DATABASE_URL usa um valor de exemplo. Informe a conexão real.');
     }
 
-    // ── Mercado Pago ────────────────────────────────────────────────────────
     const tokenMp = env.MP_ACCESS_TOKEN;
     if (producao) {
         if (estaVazio(tokenMp)) {
@@ -117,7 +101,6 @@ function assertEnv(env = process.env) {
         }
     }
 
-    // ── URLs públicas ───────────────────────────────────────────────────────
     if (!estaVazio(env.FRONTEND_URL)) {
         validarUrl(env.FRONTEND_URL, 'FRONTEND_URL', errors);
         if (producao && env.FRONTEND_URL.trim().endsWith('/')) {
@@ -125,12 +108,10 @@ function assertEnv(env = process.env) {
         }
     }
 
-    // ── Log ─────────────────────────────────────────────────────────────────
     if (!estaVazio(env.LOG_LEVEL) && !LOG_LEVELS.includes(env.LOG_LEVEL)) {
         errors.push(`LOG_LEVEL inválido (use: ${LOG_LEVELS.join(', ')}).`);
     }
 
-    // ── Pesos e limites numéricos (com bounds) ──────────────────────────────
     for (const [key, { min, max }] of Object.entries(LIMITES_INTEIROS)) {
         if (estaVazio(env[key])) continue;
         const parsed = Number(env[key]);
@@ -147,8 +128,6 @@ function assertEnv(env = process.env) {
         );
     }
 
-    // Retorna o ambiente normalizado. Mantém compatibilidade com chamadas que
-    // ignoravam o retorno (antes era `true`, agora é objeto — truthy também).
     return {
         nodeEnv: env.NODE_ENV || 'development',
         producao,
