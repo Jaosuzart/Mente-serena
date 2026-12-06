@@ -56,3 +56,53 @@ test('URL MySQL de teste pode substituir campos separados', () => {
     const config = validateTestEnvironment({ NODE_ENV: 'test', WHATSAPP_ENABLED: 'false', DATABASE_URL: 'mysql://tester:example@localhost/tests', MP_ACCESS_TOKEN: 'TEST-example' });
     assert.equal(config.database.uri, 'mysql://tester:example@localhost/tests');
 });
+
+test('DB_HOST com URL completa é recusado com mensagem clara', () => {
+    // Erro real encontrado em .env.test.local: a conexão falhava com
+    // "getaddrinfo ENOTFOUND" e parecia problema de rede.
+    assert.throws(
+        () => validateTestEnvironment({
+            ...valid,
+            DB_HOST: 'mysql://user:senha@db.aivencloud.com:13329/defaultdb?ssl-mode=REQUIRED'
+        }),
+        /DB_HOST deve conter apenas o host/
+    );
+
+    assert.throws(
+        () => validateTestEnvironment({ ...valid, DB_HOST: 'usuario@host.invalid' }),
+        /DB_HOST deve conter apenas o host/
+    );
+});
+
+test('banco da Aiven exige TLS no ambiente de teste', () => {
+    assert.throws(
+        () => validateTestEnvironment({
+            ...valid,
+            DB_HOST: 'mysql-123.aivencloud.com',
+            DB_SSL: 'false'
+        }),
+        /DB_SSL=true/
+    );
+
+    // Com TLS ligado, aceita.
+    const config = validateTestEnvironment({
+        ...valid,
+        DB_HOST: 'mysql-123.aivencloud.com',
+        DB_SSL: 'true'
+    });
+    assert.equal(config.database.host, 'mysql-123.aivencloud.com');
+    assert.ok(config.database.ssl, 'deve configurar TLS');
+});
+
+test('mensagem do DB_HOST inválido não vaza a senha', () => {
+    assert.throws(
+        () => validateTestEnvironment({
+            ...valid,
+            DB_HOST: 'mysql://user:senha-secreta@host.invalid/db'
+        }),
+        error => {
+            assert.doesNotMatch(error.message, /senha-secreta/);
+            return true;
+        }
+    );
+});
