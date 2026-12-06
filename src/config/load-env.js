@@ -13,7 +13,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const dotenv = require('dotenv');
 
-const raiz = path.join(__dirname, '..');
+// __dirname = src/config → sobe dois níveis para chegar na raiz do projeto.
+const raiz = path.join(__dirname, '..', '..');
 
 function carregar() {
     const producao = process.env.NODE_ENV === 'production';

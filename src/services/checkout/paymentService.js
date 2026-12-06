@@ -10,10 +10,8 @@ const PAYMENT_METHOD_CONFIGS = {
         installments: 1,
         excluded_payment_types: [
             { id: 'ticket' },
-            { id: 'credit_card' },
             { id: 'debit_card' },
         ],
-        default_payment_method_id: 'pix',
     }),
     boleto: () => ({
         installments: 1,

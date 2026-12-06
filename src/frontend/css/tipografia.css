@@ -1,0 +1,276 @@
+/**
+ * Escala tipográfica — legibilidade e acessibilidade.
+ *
+ * PROBLEMA ANTERIOR: os arquivos CSS definiam 156 tamanhos de fonte soltos,
+ * incluindo 56 abaixo de 14px (0.875rem). Textos de 12px e 12.8px em
+ * metadados, status e legendas são difíceis de ler, sobretudo para pessoas
+ * com baixa visão — público provável de um curso de saúde emocional.
+ *
+ * REGRA ADOTADA:
+ *   - Nada abaixo de 0.875rem (14px) para texto visível.
+ *   - Corpo do texto em 1.0625rem (17px), acima do padrão de 16px.
+ *   - Entrelinha (line-height) maior: 1.7 no texto corrido.
+ *   - Contraste: usa as variáveis do tema, sem cinzas claros demais.
+ *
+ * USO: este arquivo é o ÚLTIMO importado. Ele sobrescreve os valores
+ * antigos sem precisar editar os 6 arquivos de CSS existentes.
+ *
+ * Para mudar a tipografia do site inteiro, altere apenas as variáveis
+ * em :root. Não espalhe tamanhos pelos outros arquivos.
+ */
+
+:root {
+  /* ─── Escala (base 16px) ──────────────────────────────────────────────── */
+  --ms-fs-xs: 0.875rem;   /* 14px — mínimo absoluto: legendas, badges      */
+  --ms-fs-sm: 0.9375rem;  /* 15px — metadados, apoio                       */
+  --ms-fs-base: 1.0625rem; /* 17px — corpo do texto                        */
+  --ms-fs-md: 1.125rem;   /* 18px — texto destacado                        */
+  --ms-fs-lg: 1.25rem;    /* 20px — subtítulo                              */
+  --ms-fs-xl: 1.5rem;     /* 24px — título de bloco                        */
+  --ms-fs-2xl: 1.875rem;  /* 30px — título de seção                        */
+  --ms-fs-3xl: 2.25rem;   /* 36px — título de página                       */
+
+  /* ─── Entrelinha ──────────────────────────────────────────────────────── */
+  --ms-lh-tight: 1.3;     /* títulos grandes                               */
+  --ms-lh-normal: 1.6;    /* títulos menores                               */
+  --ms-lh-relaxed: 1.75;  /* corpo do texto — leitura confortável          */
+
+  /* ─── Espaçamento entre letras ────────────────────────────────────────── */
+  --ms-ls-tight: -0.015em; /* títulos                                      */
+  --ms-ls-normal: 0;       /* corpo                                        */
+  --ms-ls-wide: 0.04em;    /* textos em caixa alta (só em trechos curtos)  */
+}
+
+/* ─── Base ──────────────────────────────────────────────────────────────── */
+html {
+  /* Permite que quem aumentou a fonte no navegador seja respeitado. */
+  font-size: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  font-size: var(--ms-fs-base);
+  line-height: var(--ms-lh-relaxed);
+  letter-spacing: var(--ms-ls-normal);
+}
+
+/* ─── Títulos ───────────────────────────────────────────────────────────── */
+h1,
+.h1 {
+  font-size: var(--ms-fs-3xl);
+  line-height: var(--ms-lh-tight);
+  letter-spacing: var(--ms-ls-tight);
+}
+
+h2,
+.h2 {
+  font-size: var(--ms-fs-2xl);
+  line-height: var(--ms-lh-tight);
+  letter-spacing: var(--ms-ls-tight);
+}
+
+h3,
+.h3 {
+  font-size: var(--ms-fs-xl);
+  line-height: var(--ms-lh-normal);
+  letter-spacing: var(--ms-ls-tight);
+}
+
+h4,
+.h4 {
+  font-size: var(--ms-fs-lg);
+  line-height: var(--ms-lh-normal);
+}
+
+h5,
+.h5 {
+  font-size: var(--ms-fs-md);
+  line-height: var(--ms-lh-normal);
+}
+
+h6,
+.h6 {
+  font-size: var(--ms-fs-base);
+  line-height: var(--ms-lh-normal);
+}
+
+/* ─── Textos pequenos: o mínimo passa a ser 14px ────────────────────────── */
+small,
+.small,
+.text-small {
+  font-size: var(--ms-fs-sm);
+  line-height: var(--ms-lh-normal);
+}
+
+/* Badges, legendas e metadados nunca abaixo de 14px. */
+.badge,
+.badge-custom,
+.aula-list-item__meta,
+.aula-list-item__status,
+.instructor-pill__role,
+.plan-card__period,
+.plan-card__note,
+.checkout-label,
+.cupom-status,
+.rodape,
+.footer,
+.footer-links,
+.footer-copy,
+.form-text,
+.form-hint,
+.helptext,
+.section-eyebrow,
+.tag,
+.chip,
+.eyebrow,
+.nota {
+  font-size: var(--ms-fs-xs);
+  line-height: var(--ms-lh-normal);
+}
+
+/* ─── Formulários: legíveis e fáceis de tocar ───────────────────────────── */
+label,
+.form-label,
+legend {
+  font-size: var(--ms-fs-base);
+  font-weight: 600;
+  line-height: var(--ms-lh-normal);
+}
+
+input,
+select,
+textarea,
+.form-control,
+.form-select,
+button,
+.btn,
+a.button {
+  font-size: var(--ms-fs-base);
+  line-height: var(--ms-lh-normal);
+}
+
+/* Área mínima de toque recomendada (WCAG 2.5.8): 44x44px. */
+button,
+.btn,
+a.button,
+input[type="submit"],
+input[type="button"] {
+  min-height: 44px;
+}
+
+/* ─── Parágrafos e listas: respiro para leitura longa ───────────────────── */
+p,
+li,
+dd,
+dt,
+blockquote {
+  line-height: var(--ms-lh-relaxed);
+}
+
+p {
+  margin-bottom: 1rem;
+}
+
+li {
+  margin-bottom: 0.35rem;
+}
+
+/* ─── Navegação: caixa alta só com espaçamento adequado ─────────────────── */
+.nav-link-custom {
+  font-size: var(--ms-fs-sm);
+  letter-spacing: var(--ms-ls-wide);
+}
+
+/* ─── Tabelas de dados: alinhamento e leitura ───────────────────────────── */
+table {
+  font-size: var(--ms-fs-sm);
+  line-height: var(--ms-lh-normal);
+  border-collapse: collapse;
+}
+
+th {
+  font-size: var(--ms-fs-sm);
+  font-weight: 700;
+  text-align: left;
+  padding: 0.75rem;
+}
+
+td {
+  font-size: var(--ms-fs-sm);
+  padding: 0.75rem;
+}
+
+/* Números alinhados e com largura fixa: facilita comparar valores. */
+.tabular-nums,
+.preco,
+.plan-card__price strong,
+.checkout-total,
+.valor {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--ms-ls-tight);
+}
+
+/* ─── Títulos grandes que usam clamp(): sobe o piso mínimo ──────────────── */
+.hero-title,
+.hero h1,
+.home-page h1 {
+  font-size: clamp(2.1rem, 4.5vw, 3.4rem);
+  line-height: var(--ms-lh-tight);
+}
+
+.section-title,
+.secao-titulo {
+  font-size: clamp(1.6rem, 3vw, 2.1rem);
+  line-height: var(--ms-lh-tight);
+}
+
+/* ─── Modo escuro: reforça contraste do texto secundário ────────────────── */
+[data-bs-theme="dark"] {
+  --bs-secondary: #CBD5E1;
+}
+
+[data-bs-theme="dark"] .aula-list-item__meta,
+[data-bs-theme="dark"] .instructor-pill__role,
+[data-bs-theme="dark"] small,
+[data-bs-theme="dark"] .text-muted {
+  color: #CBD5E1;
+}
+
+/* ─── Acessibilidade: respeita "reduzir animações" do sistema ───────────── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+    scroll-behavior: auto;
+  }
+}
+
+/* ─── Alto contraste forçado pelo sistema ───────────────────────────────── */
+@media (forced-colors: active) {
+  .btn,
+  a.button {
+    border: 1px solid ButtonText;
+  }
+}
+
+/* ─── Telas estreitas: mantém legibilidade e evita zoom ─────────────────── */
+@media (width <= 480px) {
+  :root {
+    /* Em telas pequenas sobe um pouco o piso para compensar a distância. */
+    --ms-fs-xs: 0.9375rem;
+    --ms-fs-sm: 1rem;
+  }
+
+  body {
+    font-size: 1.0625rem;
+  }
+
+  .hero-title,
+  .hero h1,
+  .home-page h1 {
+    font-size: clamp(1.75rem, 7vw, 2.4rem);
+  }
+}

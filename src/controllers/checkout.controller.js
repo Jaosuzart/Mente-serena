@@ -8,6 +8,7 @@ const { getPaymentMethodConfig, isMetodoPagamentoValido } = require('../services
 const { reserveTrial, releaseTrial, TrialUnavailableError } = require('../services/checkout/trialService');
 const { SubscriptionService } = require('../services/subscription/subscriptionService');
 const { AuthService } = require('../services/auth/authService');
+const { criarCheckoutAvulso } = require('./checkout-avulso');
 
 const client = new MercadoPagoConfig({
     accessToken: process.env.MP_ACCESS_TOKEN
@@ -24,19 +25,31 @@ if (isDev) {
     );
 }
 
+/**
+ * Retorna a URL publica de webhook, ou null quando impossivel usar.
+ * Nao lanca erro: quem chama decide o fallback. Assim uma variavel mal
+ * configurada nao derruba a venda com HTTP 500.
+ */
 function getWebhookUrl() {
     const configuredUrl = process.env.MP_WEBHOOK_URL?.trim();
-    if (!configuredUrl) return undefined;
+    if (!configuredUrl) return null;
 
     let url;
     try {
         url = new URL(configuredUrl);
     } catch {
-        throw new Error('MP_WEBHOOK_URL precisa ser uma URL válida.');
+        console.warn('[Checkout] MP_WEBHOOK_URL invalida (nao e uma URL). Ignorada.');
+        return null;
     }
 
     if (url.protocol !== 'https:') {
-        throw new Error('MP_WEBHOOK_URL precisa usar HTTPS e estar publicamente acessível.');
+        console.warn('[Checkout] MP_WEBHOOK_URL sem HTTPS. Ignorada para assinatura recorrente.');
+        return null;
+    }
+
+    if (url.hostname === 'localhost' || url.hostname === '127.0.0.1') {
+        console.warn('[Checkout] MP_WEBHOOK_URL aponta para localhost. O MP nao alcanca essa URL.');
+        return null;
     }
 
     return url.toString();
@@ -234,14 +247,61 @@ const createPreference = async (req, res) => {
 
                 const webhookUrl = getWebhookUrl();
                 if (!webhookUrl) {
-                    throw new Error('Configure MP_WEBHOOK_URL público com HTTPS antes de criar uma assinatura recorrente.');
+                    // Assinatura recorrente exige URL publica HTTPS para o MP
+                    // avisar cada renovacao. Sem ela, caimos para o checkout
+                    // avulso (preferencia simples), que funciona localmente.
+                    console.warn(
+                        '[Checkout] MP_WEBHOOK_URL ausente ou invalido. ' +
+                        'Assinatura recorrente indisponivel; usando checkout avulso.'
+                    );
+                    return await criarCheckoutAvulso({
+                        res,
+                        orderId,
+                        nome,
+                        normalizedEmail,
+                        plan,
+                        productId,
+                        productTitle,
+                        productPrice,
+                        metodoPagamento,
+                        cupomCodigo,
+                        descontoAplicado,
+                        cupomMensagem,
+                        safeFrontendUrl,
+                        webhookUrl: null,
+                        motivo: 'webhook_publico_indisponivel'
+                    });
                 }
                 subscriptionBody.notification_url = webhookUrl;
 
-                const response =
-                    await preapproval.create({
-                        body: subscriptionBody
+                let response;
+                try {
+                    response = await preapproval.create({ body: subscriptionBody });
+                } catch (subErro) {
+                    // O Mercado Pago recusa a assinatura recorrente em varios
+                    // cenarios (conta de teste sem comprador valido, e-mail
+                    // igual ao do vendedor, site divergente). Antes isso
+                    // virava "User bad request" e o cliente perdia a compra.
+                    const motivo = traduzirErroAssinatura(subErro);
+                    console.warn(`[Checkout] Assinatura recorrente recusada (${motivo}). Caindo para checkout avulso.`);
+                    return await criarCheckoutAvulso({
+                        res,
+                        orderId,
+                        nome,
+                        normalizedEmail,
+                        plan,
+                        productId,
+                        productTitle,
+                        productPrice,
+                        metodoPagamento,
+                        cupomCodigo,
+                        descontoAplicado,
+                        cupomMensagem,
+                        safeFrontendUrl,
+                        webhookUrl,
+                        motivo
                     });
+                }
 
                 const checkoutUrl =
                     response.init_point ||
@@ -604,6 +664,39 @@ const createPreference = async (req, res) => {
             });
     }
 };
+
+/**
+ * Traduz o erro do Mercado Pago em um motivo legivel.
+ *
+ * O SDK devolve mensagens genericas como "User bad request". Aqui
+ * identificamos a causa real para o log e para o fallback.
+ *
+ * Codigos conhecidos do preApproval:
+ *  - guest_site_mismatch .......... comprador de outro pais/site (ex.: MLM)
+ *  - Payer and collector cannot be the same user
+ *  - payer_email is required ...... conta sem campo payer_email
+ */
+function traduzirErroAssinatura(erro) {
+    const bruto = String(erro?.message || '');
+    const causa = erro?.cause || erro?.error || erro?.response || {};
+    const codigo = String(causa?.code || erro?.code || '');
+    const detalhe = String(causa?.message || '');
+    const texto = `${bruto} ${codigo} ${detalhe}`.toLowerCase();
+
+    if (texto.includes('site_mismatch') || texto.includes('different site')) {
+        return 'comprador_de_outro_site';
+    }
+    if (texto.includes('same user')) {
+        return 'comprador_igual_vendedor';
+    }
+    if (texto.includes('payer_email is required')) {
+        return 'comprador_sem_email';
+    }
+    if (erro?.status === 401 || erro?.status === 403) {
+        return 'credencial_recusada';
+    }
+    return 'assinatura_recusada';
+}
 
 module.exports = {
     createPreference

@@ -153,7 +153,18 @@ app.use((err, req, res, next) => {
     if (err?.type === 'entity.parse.failed') {
         return res.status(400).json({ success: false, error: 'JSON inválido na requisição.' });
     }
-    logger.error({ err: err?.message, path: req.path }, 'Erro não tratado');
+
+    const status = err?.statusCode || err?.status || 500;
+
+    // 4xx são erros do cliente e esperados no fluxo normal (ex.: 401 em
+    // /auth/refresh quando o visitante ainda não tem sessão). Registrar como
+    // "error" poluía o monitoramento com falsos positivos.
+    if (status >= 400 && status < 500) {
+        logger.warn({ err: err?.message, path: req.path, status }, 'Requisição recusada');
+        return errorHandler(err, req, res, next);
+    }
+
+    logger.error({ err: err?.message, path: req.path, status }, 'Erro não tratado');
     return errorHandler(err, req, res, next);
 });
 
