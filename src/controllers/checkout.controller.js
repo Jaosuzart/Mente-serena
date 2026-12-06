@@ -3,7 +3,7 @@ const { MercadoPagoConfig, Preference, PreApproval } = require('mercadopago');
 const OrderModel = require('../models/OrderModel');
 const crypto = require('crypto');
 const { registrarFiltroUsuario, buscarFiltroUsuario } = require('../services/checkout/userService');
-const { validarCupom, aplicarDesconto } = require('../services/checkout/couponService');
+const { validarCupom, aplicarDesconto, reservarUsoCupom, liberarUsoCupom } = require('../services/checkout/couponService');
 const { getPaymentMethodConfig, isMetodoPagamentoValido } = require('../services/checkout/paymentService');
 const { reserveTrial, releaseTrial, TrialUnavailableError } = require('../services/checkout/trialService');
 const { SubscriptionService } = require('../services/subscription/subscriptionService');
@@ -104,6 +104,7 @@ const createPreference = async (req, res) => {
         let descontoAplicado = 0;
         let cupomCodigo = null;
         let cupomMensagem = null;
+        let cupomReservado = false;
         if (cupom && plan !== 'trial') {
             const resultadoCupom =
                 await validarCupom(normalizedEmail, cupom);
@@ -113,7 +114,7 @@ const createPreference = async (req, res) => {
                     resultadoCupom.desconto;
 
                 cupomCodigo =
-                    cupom.trim().toUpperCase();
+                    resultadoCupom.codigo;
 
                 cupomMensagem =
                     resultadoCupom.mensagem;
@@ -123,6 +124,17 @@ const createPreference = async (req, res) => {
                         productPrice,
                         descontoAplicado
                     );
+
+                // Reserva o uso antes de criar a cobrança. Se algo falhar
+                // adiante, a reserva é devolvida (ver catch abaixo), evitando
+                // que tentativas frustradas consumam o limite do cupom.
+                cupomReservado = await reservarUsoCupom(cupomCodigo);
+                if (!cupomReservado) {
+                    descontoAplicado = 0;
+                    cupomCodigo = null;
+                    productPrice = selectedPlan.price;
+                    cupomMensagem = 'Este cupom atingiu o limite de usos.';
+                }
             } else {
                 cupomMensagem =
                     resultadoCupom.mensagem;
@@ -207,7 +219,9 @@ const createPreference = async (req, res) => {
                     nome,
                     email: normalizedEmail,
                     plano: plan,
-                    status: 'iniciando'
+                    status: 'iniciando',
+                    cupom_codigo: cupomCodigo,
+                    cupom_desconto: descontoAplicado
                 });
 
                 const autoRecurring = {
@@ -392,6 +406,16 @@ const createPreference = async (req, res) => {
                     }
                 }
 
+                // Devolve o uso do cupom quando a cobrança não foi criada:
+                // tentativa falha não deve consumir o limite do cupom.
+                if (cupomReservado && cupomCodigo) {
+                    try {
+                        await liberarUsoCupom(cupomCodigo);
+                    } catch (releaseCouponError) {
+                        console.error('Erro ao liberar reserva de cupom:', releaseCouponError);
+                    }
+                }
+
                 if (dbOrderId && orderId) {
                     try {
                         await OrderModel.updateOrderStatusByPayment(null, 'erro_mp', orderId);
@@ -473,6 +497,16 @@ const createPreference = async (req, res) => {
                 console.info(
                     `[Checkout] Pedido pendente reutilizado: ${pedidoExistente.order_id}`
                 );
+
+                // A cobrança reaproveitada já tem o preço original do Mercado
+                // Pago: não há nova reserva de cupom, então devolvemos a que
+                // acabamos de fazer para não consumir o limite sem uso.
+                if (cupomReservado && cupomCodigo) {
+                    try {
+                        await liberarUsoCupom(cupomCodigo);
+                    } catch (_) { }
+                }
+
                 return res
                     .status(200)
                     .json({
@@ -519,7 +553,9 @@ const createPreference = async (req, res) => {
             nome,
             email: normalizedEmail,
             plano: plan,
-            status: 'iniciando'
+            status: 'iniciando',
+            cupom_codigo: cupomCodigo,
+            cupom_desconto: descontoAplicado
         });
 
         const body = {
@@ -575,6 +611,11 @@ const createPreference = async (req, res) => {
                 });
         } catch (mpError) {
             await OrderModel.updateOrderStatusByPayment(null, 'erro_mp', orderId);
+            if (cupomReservado && cupomCodigo) {
+                try {
+                    await liberarUsoCupom(cupomCodigo);
+                } catch (_) { }
+            }
             throw mpError;
         }
 

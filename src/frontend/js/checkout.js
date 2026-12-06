@@ -20,13 +20,71 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let cupomValidado = null;
     let descontoAtual = 0;
-    // ATENÇÃO: estes valores precisam ser idênticos a src/config/plans.js.
-    // O backend é a fonte da verdade: se divergirem, o botão mostra um preço
-    // e o Mercado Pago cobra outro. Duplicidade consciente — precisa de teste.
-    const PRECOS = { trial: 0, mensal1: 30, mensal2: 40, mensal3: 60 };
+
+    // Planos vindos da API (GET /api/v1/subscriptions/plans), que é a fonte
+    // única de verdade dos preços. O objeto abaixo é apenas reserva para o
+    // caso de a chamada falhar: sem preço não há como montar o botão.
+    let planos = {
+        trial: { price: 0 },
+        mensal1: { price: 30 },
+        mensal2: { price: 40 },
+        mensal3: { price: 60 },
+    };
+
+    function precoDoPlano(plano) {
+        const definicao = planos[plano];
+        const preco = Number(definicao && definicao.price);
+        if (Number.isFinite(preco)) return preco;
+        return 0;
+    }
+
+    async function carregarPlanos() {
+        try {
+            const { response, data } = await api.get('/api/v1/subscriptions/plans');
+            if (!response.ok) return;
+
+            const lista = Array.isArray(data?.plans) ? data.plans : data?.data?.plans;
+            if (!Array.isArray(lista) || lista.length === 0) return;
+
+            const atualizado = {};
+            for (const plano of lista) {
+                if (!plano || !plano.id) continue;
+                atualizado[plano.id] = {
+                    price: Number(plano.price) || 0,
+                    name: plano.name || plano.id,
+                };
+            }
+
+            // Só substitui se todos os planos usados na tela vieram da API.
+            if (atualizado.trial && atualizado.mensal1) {
+                planos = atualizado;
+                updateButtonPrice();
+                sincronizarRotulosDosPlanos();
+            }
+        } catch (_) {
+            // Mantém os valores de reserva: o checkout continua funcionando.
+        }
+    }
+
+    /**
+     * Reescreve o texto "R$ 30,00" dos rótulos dos planos com o preço oficial.
+     * Evita que o HTML e a cobrança divirjam quando o preço mudar no backend.
+     */
+    function sincronizarRotulosDosPlanos() {
+        for (const radio of radiosPlan) {
+            const label = document.querySelector(`label[for="${radio.id}"]`);
+            if (!label) continue;
+
+            const preco = precoDoPlano(radio.value);
+            if (!Number.isFinite(preco) || preco <= 0) continue;
+
+            const formatado = preco.toFixed(2).replace('.', ',');
+            label.innerHTML = label.innerHTML.replace(/R\$\s*\d+(?:,\d{2})?/, `R$ ${formatado}`);
+        }
+    }
 
     function getPrecoComDesconto(plano) {
-        const base = PRECOS[plano] || 0;
+        const base = precoDoPlano(plano);
         const valor = descontoAtual > 0
             ? base - (base * descontoAtual / 100)
             : base;
@@ -76,6 +134,8 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     updateButtonPrice();
+    // Atualiza os preços exibidos com o catálogo oficial da API.
+    carregarPlanos();
 
     if (btnAplicarCupom) {
         btnAplicarCupom.addEventListener('click', async () => {

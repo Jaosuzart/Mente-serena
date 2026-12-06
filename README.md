@@ -130,39 +130,47 @@ Se `WHATSAPP_ENABLED=true`, um QR Code aparece no terminal — leia com o celula
 ---
 ## 🎟️ Cupons de Desconto
 
-Os cupons ficam em `src/services/checkout/couponService.js` e são aplicados no campo
-**"Cupom de Desconto"** da página `checkout.html` (ou pela API `POST /validar_cupom`).
+Os cupons ficam na tabela **`cupons`** do banco (modelo em `src/models/CupomModel.js`) e são
+aplicados no campo **"Cupom de Desconto"** da página `checkout.html` (ou pela API
+`POST /validar_cupom`).
 
 | Cupom | Desconto | Regra |
 |---|---|---|
 | `BEMVINDO10` | 10% | Só para **novos alunos** — quem já tem pedido aprovado não consegue usar |
 | `MENTE10` | 10% | Indicação, aberto para qualquer pessoa |
 
+Os dois são criados automaticamente no primeiro boot (migração idempotente). Para criar um
+cupom novo **não é necessário alterar o código**:
+
+```sql
+INSERT INTO cupons (codigo, desconto, tipo, descricao, ativo, validade, limite_usos)
+VALUES ('NATAL25', 25, 'geral', 'Promoção de fim de ano', 1, '2026-12-31', 100);
+```
+
+| Coluna | Para que serve |
+|---|---|
+| `codigo` | Código digitado pelo cliente (sempre salvo em MAIÚSCULAS) |
+| `desconto` | Percentual de 1 a 99 |
+| `tipo` | `geral` ou `novo_usuario` |
+| `ativo` | `0` desativa o cupom na hora, sem deploy |
+| `validade` | Data limite (`NULL` = sem validade) |
+| `limite_usos` | Quantidade máxima de compras (`NULL` = ilimitado) |
+| `usos_realizados` | Contador incrementado de forma atômica |
+
 **Como funciona:**
 - O código é aceito com qualquer caixa e espaço sobrando (`mente10 ` vira `MENTE10`).
 - O desconto é aplicado sobre o **valor mensal do plano** e o valor final é enviado ao
   Mercado Pago já com o desconto.
 - Cupom não vale para o **teste grátis** (o campo é desativado nesse plano).
-- Cada uso é registrado na tabela `uso_cupons` (e-mail, cupom, desconto e `order_id`).
-
-**Para criar um cupom novo:** acrescente uma entrada no objeto `CUPONS_DISPONIVEIS`:
-
-```js
-NATAL25: {
-    desconto: 25,
-    tipo: 'geral',        // 'geral' ou 'novo_usuario'
-    descricao: 'Promoção de fim de ano',
-    ativo: true,
-},
-```
-
-Depois rode `npm test` — o teste `tests/pricing-and-coupons.test.js` confere se todos os
-cupons estão ativos, em maiúsculas e com desconto válido.
-
-> ⚠️ **Limitação atual (segurança):** o cupom é escolhido no checkout e validado na hora de
-> criar a cobrança, mas o **webhook não reconfere** o código. Quem quiser endurecer isso
-> deve registrar o cupom no pedido antes de gerar a preferência e revalidar no webhook.
-> Também não existe limite de usos por cupom nem data de expiração.
+- **Reserva atômica:** o uso é reservado *antes* de criar a cobrança, com um `UPDATE`
+  condicional. Duas compras simultâneas não passam do `limite_usos`, e uma tentativa que
+  falha devolve a reserva (não "queima" o cupom).
+- **Revalidação no webhook:** quando o pagamento é aprovado, o cupom é conferido novamente
+  contra a tabela. O resultado fica em `pedidos.cupom_revalidado` (`ok` ou o motivo, como
+  `cupom_desativado`). O pagamento **não** é cancelado — o dinheiro já foi recebido —, mas a
+  divergência fica registrada para análise.
+- Cada uso é registrado em `uso_cupons` (e-mail, cupom, desconto e `order_id`), com chave
+  única por pedido, então webhooks repetidos não duplicam o registro.
 
 ---
 ## 🔒 Segurança Aplicada
@@ -172,6 +180,12 @@ Como exigido em projetos financeiros, a plataforma Mente Serena contém:
 3. **Prepared Statements:** O banco de dados utiliza `?` em todas as queries para erradicar a possibilidade de injeção de SQL (SQL Injection).
 4. **Falha rápida de configuração:** segredos fracos ou valores de exemplo (como `sua-senha-aqui`) são recusados em produção.
 5. **Rate limit** global de 600 requisições por 15 minutos por IP, isentando webhook e arquivos estáticos.
+6. **Senhas com scrypt** (salt aleatório) e comparação em tempo constante (`timingSafeEqual`).
+7. **Link de redefinição de senha de uso único:** além de expirar em 1 hora, o link é
+   invalidado automaticamente depois de utilizado (controle por `senha_atualizada_em`), e a
+   troca revoga todas as sessões ativas da conta.
+8. **Preços vindos de uma fonte única:** o checkout consulta `GET /api/v1/subscriptions/plans`
+   em vez de manter cópia própria, evitando divergência entre o valor exibido e o cobrado.
 
 ---
 ## ☁️ Publicação (Deploy)

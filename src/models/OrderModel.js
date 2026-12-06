@@ -14,6 +14,32 @@ function sanitizePaymentId(paymentId) {
 }
 
 class OrderModel {
+    /**
+     * Colunas de rastreio do cupom no pedido.
+     *
+     * Existem para o webhook revalidar o cupom depois do pagamento aprovado,
+     * sem depender de `filtros_usuarios` (que é sobrescrita a cada checkout).
+     * `cupom_revalidado` guarda o resultado (ok / motivo) para auditoria.
+     */
+    static async ensureCouponColumns(pool = db) {
+        const colunas = [
+            ['cupom_codigo', 'VARCHAR(50) NULL'],
+            ['cupom_desconto', 'INT NOT NULL DEFAULT 0'],
+            ['cupom_revalidado', 'VARCHAR(100) NULL']
+        ];
+
+        for (const [nome, definicao] of colunas) {
+            const [rows] = await pool.query(
+                `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'pedidos' AND COLUMN_NAME = ?`,
+                [nome]
+            );
+            if (rows.length === 0) {
+                await pool.query(`ALTER TABLE pedidos ADD COLUMN ${nome} ${definicao}`);
+            }
+        }
+    }
+
     static async createOrder(orderData) {
 
         const {
@@ -22,7 +48,9 @@ class OrderModel {
             nome,
             email,
             plano,
-            status
+            status,
+            cupom_codigo = null,
+            cupom_desconto = 0
         } = orderData;
 
         const [result] =
@@ -35,9 +63,11 @@ class OrderModel {
                     nome,
                     email,
                     plano,
-                    status
+                    status,
+                    cupom_codigo,
+                    cupom_desconto
                 )
-                VALUES (?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 `,
                 [
                     preference_id,
@@ -45,7 +75,9 @@ class OrderModel {
                     typeof nome === 'string' ? nome.trim() : nome,
                     normalizeEmail(email),
                     plano,
-                    status || 'pendente'
+                    status || 'pendente',
+                    cupom_codigo || null,
+                    Number(cupom_desconto) || 0
                 ]
             );
 
@@ -93,8 +125,7 @@ class OrderModel {
         paymentId,
         status,
         orderId
-    ) {
-        const cleanPaymentId = sanitizePaymentId(paymentId);
+    ) {        const cleanPaymentId = sanitizePaymentId(paymentId);
 
         let guardClause = '';
         if (status === 'pendente' || status === 'erro_mp' || status === 'recusado') {
@@ -121,6 +152,15 @@ class OrderModel {
                     orderId
                 ]
             );
+
+        return result.affectedRows > 0;
+    }
+
+    static async registrarRevalidacaoCupom(orderId, resultado) {
+        const [result] = await db.query(
+            'UPDATE pedidos SET cupom_revalidado = ? WHERE order_id = ?',
+            [resultado ? String(resultado).slice(0, 100) : null, orderId]
+        );
 
         return result.affectedRows > 0;
     }

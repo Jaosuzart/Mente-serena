@@ -5,12 +5,18 @@
  */
 const UserModel = require('../models/UserModel');
 const SessionModel = require('../models/SessionModel');
+const CupomModel = require('../models/CupomModel');
+const OrderModel = require('../models/OrderModel');
 const logger = require('./logger');
 
 async function runMigrations(pool) {
     const steps = [
         ['usuarios (colunas de autenticação)', () => UserModel.ensureSchema(pool)],
-        ['sessoes', () => SessionModel.ensureTables(pool)]
+        ['sessoes', () => SessionModel.ensureTables(pool)],
+        // Cupons no banco (antes ficavam fixos no código) e colunas de
+        // rastreio do cupom no pedido, para o webhook poder revalidar.
+        ['cupons', () => CupomModel.ensureSchema(pool)],
+        ['pedidos (cupom aplicado)', () => OrderModel.ensureCouponColumns(pool)]
     ];
 
     for (const [name, run] of steps) {

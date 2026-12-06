@@ -214,6 +214,32 @@ class AuthService {
     }
 
     /**
+     * Confere se um token de redefinição ainda pode ser usado.
+     *
+     * O link tem validade de 1 hora, mas antes continuava funcionando depois de
+     * já ter sido usado — quem tivesse acesso ao e-mail (ou ao histórico do
+     * navegador) podia trocar a senha de novo. Agora cada link serve uma única
+     * vez: `iat` anterior à última troca de senha é recusado.
+     */
+    static async validarTokenDeReset(token, db) {
+        const decoded = this.verifyPasswordResetToken(token);
+        if (!decoded) return null;
+
+        const atualizadoEm = await UserModel.getSenhaAtualizadaEm(Number(decoded.sub), db);
+        if (atualizadoEm) {
+            const emitidoEm = Number(decoded.iat) * 1000;
+            const trocaEm = new Date(atualizadoEm).getTime();
+            // O JWT tem precisão de segundos: qualquer token emitido antes
+            // (ou no mesmo segundo) da última troca já foi consumido.
+            if (Number.isFinite(trocaEm) && emitidoEm <= trocaEm) {
+                return null;
+            }
+        }
+
+        return decoded;
+    }
+
+    /**
      * Vincula a conta Mercado Pago ao usuário e faz login.
      */
     static async loginWithMercadoPago({ mpUser, tokenData, fallbackEmail = null }, context = {}, db) {

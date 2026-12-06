@@ -46,7 +46,8 @@ class UserModel {
             ['ultimo_login_em', 'TIMESTAMP NULL DEFAULT NULL'],
             ['bio', 'TEXT NULL'],
             ['avatar_url', 'VARCHAR(255) NULL'],
-            ['especialidades', 'VARCHAR(255) NULL']
+            ['especialidades', 'VARCHAR(255) NULL'],
+            ['senha_atualizada_em', 'TIMESTAMP NULL DEFAULT NULL']
         ];
 
         for (const [name, definition] of additions) {
@@ -121,10 +122,23 @@ class UserModel {
     static async updatePassword(usuarioId, senha_hash, db = defaultDb) {
         await this.ensureSchema(db);
         const [result] = await db.query(
-            'UPDATE usuarios SET senha_hash = ? WHERE id = ?',
+            'UPDATE usuarios SET senha_hash = ?, senha_atualizada_em = UTC_TIMESTAMP() WHERE id = ?',
             [senha_hash, usuarioId]
         );
         return result.affectedRows > 0;
+    }
+
+    /**
+     * Momento da última troca de senha, usado para invalidar links de
+     * redefinição já utilizados.
+     */
+    static async getSenhaAtualizadaEm(usuarioId, db = defaultDb) {
+        await this.ensureSchema(db);
+        const [rows] = await db.query(
+            'SELECT senha_atualizada_em FROM usuarios WHERE id = ? LIMIT 1',
+            [usuarioId]
+        );
+        return rows[0]?.senha_atualizada_em || null;
     }
 
     static async touchLogin(usuarioId, db = defaultDb) {

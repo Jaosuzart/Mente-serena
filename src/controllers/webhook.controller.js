@@ -45,28 +45,68 @@ function mapAuthorizedPaymentStatus(status) {
     return null;
 }
 
-async function recordApprovedCouponUsage(email, orderId, plano = null) {
+/**
+ * Revalida e registra o cupom quando o pagamento é aprovado.
+ *
+ * Antes o cupom era validado só na criação da cobrança: um cupom desativado
+ * depois disso continuava valendo. Agora o webhook revalida contra a tabela
+ * `cupons` e grava o resultado em `pedidos.cupom_revalidado` para auditoria.
+ *
+ * Importante: o pagamento já foi recebido, então NÃO cancelamos a compra —
+ * apenas registramos a divergência para análise.
+ */
+async function recordApprovedCouponUsage(email, orderId, order = null) {
+    let codigo = order?.cupom_codigo || null;
+    let desconto = order?.cupom_desconto ?? null;
+
     try {
         const sub = await SubscriptionModel.findByOrderId(orderId);
-        if (sub?.cupom_aplicado) {
-            await couponService.registrarUsoCupom(
-                email,
-                sub.cupom_aplicado,
-                sub.desconto_percentual || 0,
-                orderId
-            );
-            return;
+        if (!codigo && sub?.cupom_aplicado) codigo = sub.cupom_aplicado;
+        if (desconto === null || desconto === undefined) {
+            desconto = sub?.desconto_percentual ?? null;
         }
     } catch (_) { }
 
-    const filtro = await userService.buscarFiltroUsuario(email);
-    if (filtro?.cupom && (!plano || !filtro.plano || filtro.plano === plano)) {
-        await couponService.registrarUsoCupom(
+    if (!codigo) {
+        // Compatibilidade com pedidos antigos, criados antes de o cupom ser
+        // gravado em `pedidos`: cai para a tabela de filtros.
+        const filtro = await userService.buscarFiltroUsuario(email);
+        if (filtro?.cupom && (!order?.plano || !filtro.plano || filtro.plano === order.plano)) {
+            codigo = filtro.cupom;
+            desconto = filtro.desconto_aplicado;
+        }
+    }
+
+    if (!codigo) return;
+
+    let revalidacao = { ok: true, motivo: null };
+    try {
+        revalidacao = await couponService.revalidarCupomDoPedido({
             email,
-            filtro.cupom,
-            filtro.desconto_aplicado,
-            orderId
+            codigo,
+            descontoEsperado: desconto
+        });
+    } catch (error) {
+        console.error('[WEBHOOK] Falha ao revalidar cupom:', error.message);
+    }
+
+    if (!revalidacao.ok) {
+        console.warn(
+            `[WEBHOOK] Cupom ${codigo} do pedido ${orderId} não passou na revalidação: ${revalidacao.motivo}`
         );
+        try {
+            await OrderModel.registrarRevalidacaoCupom(orderId, revalidacao.motivo);
+        } catch (_) { }
+    } else {
+        try {
+            await OrderModel.registrarRevalidacaoCupom(orderId, 'ok');
+        } catch (_) { }
+    }
+
+    try {
+        await couponService.registrarUsoCupom(email, codigo, desconto || 0, orderId);
+    } catch (error) {
+        console.error('[WEBHOOK] Falha ao registrar uso do cupom:', error.message);
     }
 }
 
@@ -148,7 +188,7 @@ const processWebhook = async (req, res) => {
             await OrderModel.updateOrderStatusByPayment(null, mappedStatus, orderId);
 
             if (mappedStatus === 'aprovado') {
-                await recordApprovedCouponUsage(order.email, orderId, order.plano);
+                await recordApprovedCouponUsage(order.email, orderId, order);
             }
 
             console.log(`[WEBHOOK] Assinatura ${paymentId} → '${mappedStatus}' (Pedido: ${orderId})`);
@@ -330,7 +370,7 @@ const processWebhook = async (req, res) => {
         await OrderModel.updateOrderStatusByPayment(paymentId, newStatus, orderId);
 
         if (newStatus === 'aprovado') {
-            await recordApprovedCouponUsage(order.email, orderId, order.plano);
+            await recordApprovedCouponUsage(order.email, orderId, order);
             // Cria/ativa a conta do aluno para ele conseguir entrar no painel.
             try {
                 await AuthService.ensureUserForOrder({ nome: order.nome, email: order.email });

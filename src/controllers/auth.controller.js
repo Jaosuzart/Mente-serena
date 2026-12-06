@@ -133,9 +133,13 @@ class AuthController {
     static async resetPassword(req, res, next) {
         try {
             const { token, password } = req.body || {};
-            const decoded = AuthService.verifyPasswordResetToken(token);
+            // Valida assinatura, validade de 1 hora E se o link já foi usado.
+            const decoded = await AuthService.validarTokenDeReset(token);
             if (!decoded) {
-                throw AppError.badRequest('Link de redefinição inválido ou expirado.', { code: 'RESET_INVALID' });
+                throw AppError.badRequest(
+                    'Link de redefinição inválido, expirado ou já utilizado.',
+                    { code: 'RESET_INVALID' }
+                );
             }
             await AuthService.setPassword(Number(decoded.sub), password);
             return ResponseHelper.success(res, { updated: true }, 'Senha redefinida. Faça login novamente.');

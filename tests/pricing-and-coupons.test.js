@@ -1,9 +1,13 @@
 /**
- * Garante que os preços exibidos no checkout são os mesmos cobrados pela API.
+ * Garante que o checkout não mostra um preço diferente do que a API cobra.
  *
- * Motivo: src/frontend/js/checkout.js tem uma cópia de PRECOS para mostrar o
- * valor no botão. Se essa cópia divergir de src/config/plans.js, o cliente vê
- * um preço e o Mercado Pago cobra outro — erro grave em produto financeiro.
+ * Histórico: src/frontend/js/checkout.js tinha uma cópia fixa dos preços
+ * ({ mensal1: 20, mensal2: 30, mensal3: 40 }) enquanto src/config/plans.js
+ * cobrava 30/40/60. O cliente via R$ 20 e o Mercado Pago cobrava R$ 30.
+ *
+ * Correção definitiva: o checkout passou a buscar o catálogo em
+ * GET /api/v1/subscriptions/plans. Os valores que sobraram no arquivo são
+ * apenas reserva para quando a chamada falhar, e precisam continuar iguais.
  */
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -12,51 +16,74 @@ const path = require('node:path');
 
 const { PLANS } = require('../src/config/plans');
 
-function lerPrecosDoFrontend() {
-    const caminho = path.join(__dirname, '..', 'src', 'frontend', 'js', 'checkout.js');
-    const fonte = fs.readFileSync(caminho, 'utf8');
-    const match = fonte.match(/const\s+PRECOS\s*=\s*\{([^}]*)\}/);
+const CAMINHO_CHECKOUT = path.join(__dirname, '..', 'src', 'frontend', 'js', 'checkout.js');
 
-    assert.ok(match, 'PRECOS não encontrado em src/frontend/js/checkout.js');
-
-    const precos = {};
-    for (const par of match[1].split(',')) {
-        const [chave, valor] = par.split(':').map(parte => parte && parte.trim());
-        if (!chave) continue;
-        precos[chave] = Number(valor);
-    }
-    return precos;
-}
-
-/** Planos cobrados na hora da contratação. O trial tem preço 0 hoje. */
+/** Plano cujo preço cobrado na contratação é zero (só depois passa a cobrar). */
 const PLANO_GRATIS_NA_ENTRADA = 'trial';
 
-test('preços do checkout são iguais aos planos da API', () => {
-    const precosFrontend = lerPrecosDoFrontend();
+function lerFonteDoCheckout() {
+    return fs.readFileSync(CAMINHO_CHECKOUT, 'utf8');
+}
+
+test('checkout busca os preços na API (fonte única de verdade)', () => {
+    const fonte = lerFonteDoCheckout();
+
+    assert.match(
+        fonte,
+        /\/api\/v1\/subscriptions\/plans/,
+        'O checkout precisa consultar /api/v1/subscriptions/plans para exibir os preços.'
+    );
+
+    assert.match(
+        fonte,
+        /carregarPlanos\s*\(\s*\)/,
+        'carregarPlanos() precisa ser chamada ao abrir o checkout.'
+    );
+});
+
+test('valores de reserva do checkout são iguais aos planos da API', () => {
+    const fonte = lerFonteDoCheckout();
+    const bloco = fonte.match(/let\s+planos\s*=\s*\{([\s\S]*?)\};/);
+
+    assert.ok(bloco, 'objeto de reserva "planos" não encontrado em checkout.js');
+
+    const precosReserva = {};
+    for (const par of bloco[1].split(',')) {
+        const chave = (par.split(':')[0] || '').trim().replace(/^['"]|['"]$/g, '');
+        if (!chave) continue;
+        const preco = par.match(/price:\s*(\d+(?:\.\d+)?)/);
+        if (preco) precosReserva[chave] = Number(preco[1]);
+    }
 
     for (const plano of Object.values(PLANS)) {
         const esperado = plano.id === PLANO_GRATIS_NA_ENTRADA ? 0 : plano.price;
 
         assert.equal(
-            precosFrontend[plano.id],
+            precosReserva[plano.id],
             esperado,
-            `Preço divergente no plano "${plano.id}": checkout mostra R$ ${precosFrontend[plano.id]} e a API cobra R$ ${esperado}`
+            `Reserva divergente no plano "${plano.id}": checkout mostra R$ ${precosReserva[plano.id]} e a API cobra R$ ${esperado}`
         );
     }
 });
 
-test('cupons de desconto existem e estão ativos', () => {
-    const { CUPONS_DISPONIVEIS } = require('../src/services/checkout/couponService');
-    const codigos = Object.keys(CUPONS_DISPONIVEIS);
+test('preços exibidos no HTML do checkout também seguem a API', () => {
+    const html = fs.readFileSync(
+        path.join(__dirname, '..', 'src', 'frontend', 'checkout.html'),
+        'utf8'
+    );
 
-    assert.ok(codigos.length > 0, 'nenhum cupom cadastrado');
+    for (const plano of Object.values(PLANS)) {
+        if (plano.id === PLANO_GRATIS_NA_ENTRADA) continue;
 
-    for (const codigo of codigos) {
-        const cupom = CUPONS_DISPONIVEIS[codigo];
-        assert.equal(cupom.ativo, true, `cupom ${codigo} está inativo`);
-        assert.equal(codigo, codigo.toUpperCase(), `cupom ${codigo} deve ser escrito em maiúsculas`);
-        assert.ok(cupom.desconto > 0 && cupom.desconto < 100, `desconto inválido em ${codigo}`);
-        assert.ok(typeof cupom.descricao === 'string' && cupom.descricao.length > 0);
+        const valorHtml = plano.price.toFixed(2).replace('.', ',');
+        const trechoPlano = html.split(`value="${plano.id}"`)[1];
+        assert.ok(trechoPlano, `plano ${plano.id} não encontrado no checkout.html`);
+
+        const label = trechoPlano.slice(0, 400);
+        assert.ok(
+            label.includes(valorHtml),
+            `checkout.html mostra preço diferente de R$ ${valorHtml} para ${plano.id}`
+        );
     }
 });
 
