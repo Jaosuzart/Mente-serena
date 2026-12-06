@@ -1,10 +1,18 @@
 'use strict';
 
 const { execSync } = require('child_process');
+const path = require('path');
 
-try { require('dotenv').config({ path: '.env.development' }); } catch (_) {}
+// Carrega o mesmo arquivo de ambiente que o servidor usa (src/config/load-env),
+// garantindo que a porta checada seja exatamente a porta em que o servidor sobe.
+try {
+    require(path.join(__dirname, '..', 'src', 'config', 'load-env'));
+} catch (_) {
+    try { require('dotenv').config({ path: '.env.development' }); } catch (_) {}
+}
 
-const PORT = process.env.PORT || 3000;
+// Aceita a porta como argumento: node scripts/kill-port.js 3001
+const PORT = Number(process.argv[2]) || Number(process.env.PORT) || 3000;
 
 function killPort(port) {
     const isWindows = process.platform === 'win32';
