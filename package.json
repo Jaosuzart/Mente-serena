@@ -11,6 +11,7 @@
     "dev": "node scripts/kill-port.js && nodemon server.js",
     "dev:safe": "node scripts/kill-port.js && nodemon server.js",
     "kill": "node scripts/kill-port.js",
+    "planos:mp": "node scripts/verificar-planos-mp.js",
     "check": "node scripts/check-env.js",
     "test": "node --test tests/*.test.js",
     "test:all": "node --test --test-concurrency=1 tests/*.test.js tests/integration/*.test.js",
