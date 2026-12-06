@@ -22,10 +22,21 @@ test('configuração de teste não expõe segredos nas mensagens de erro', () =>
     });
 });
 
-test('configuração de teste rejeita token que não seja do ambiente TEST', () => {
+test('token de produção é recusado nos testes para não gerar cobrança real', () => {
+    // Antes o token de produção derrubava o arquivo inteiro, inclusive os
+    // testes de MySQL. Agora ele é marcado como inseguro e apenas os testes
+    // do Mercado Pago são pulados: nenhuma cobrança real acontece.
+    const config = validateTestEnvironment({ ...valid, MP_ACCESS_TOKEN: 'APP_USR-production-token' });
+    assert.equal(config.accessToken, null, 'token de produção não pode ser usado nos testes');
+    assert.ok(
+        config.avisos.some(a => /PRODUÇÃO/.test(a)),
+        'deve avisar que a credencial é de produção'
+    );
+
+    // Token ausente ou inválido continua sendo erro de configuração.
     assert.throws(
-        () => validateTestEnvironment({ ...valid, MP_ACCESS_TOKEN: 'APP_USR-production-token' }),
-        /MP_ACCESS_TOKEN de teste/
+        () => validateTestEnvironment({ ...valid, MP_ACCESS_TOKEN: '' }),
+        /MP_ACCESS_TOKEN/
     );
 });
 

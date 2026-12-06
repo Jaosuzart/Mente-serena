@@ -4,6 +4,7 @@ const mysql = require('mysql2/promise');
 const { loadTestEnvironment } = require('../../src/config/test-environment');
 const testEnvironment = loadTestEnvironment();
 const options = testEnvironment.database;
+for (const aviso of testEnvironment.avisos) console.warn(`[AVISO] ${aviso}`);
 const pool = mysql.createPool(options);
 after(() => pool.end());
 
@@ -130,11 +131,13 @@ function getAccount() {
     return accountRequest;
 }
 
-test('Mercado Pago real: autenticação da credencial (somente leitura)', async () => {
+test('Mercado Pago real: autenticação da credencial (somente leitura)', async (t) => {
+    if (!testEnvironment.accessToken) return t.skip('credencial de teste TEST- não configurada');
     assert.equal((await getAccount()).status, 200);
 });
 
-test('Mercado Pago: vendedor de teste necessário para homologar assinaturas', async () => {
+test('Mercado Pago: vendedor de teste necessário para homologar assinaturas', async (t) => {
+    if (!testEnvironment.accessToken) return t.skip('credencial de teste TEST- não configurada');
     const account = await getAccount();
     assert.equal(account.status, 200);
     assert.equal(account.isTest, true, 'Conta configurada não identificada como test_user; criação de assinatura não executada.');

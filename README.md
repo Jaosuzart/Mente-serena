@@ -295,6 +295,52 @@ Estas melhorias não tornam o sistema automaticamente distribuído. O limite de 
 
 O teste grátis dura 15 dias e depois renova no Plano Básico por R$ 20/mês. A reserva de vagas é transacional, respeita `FREE_SPOTS_LIMIT` (padrão 20) e permite somente um teste por e-mail. Idempotência completa do checkout e tratamento durável de webhooks permanecem como trabalho adicional antes de operar em grande escala. Os testes locais não substituem a homologação com MySQL e Mercado Pago de teste.
 
+## 🛡️ Usuário de banco com privilégio mínimo
+
+A aplicação **não deve** usar `avnadmin` nem qualquer superusuário. Um superusuário
+significa que qualquer falha (SQL injection, dependência comprometida, bug em query) dá
+acesso total ao banco: `DROP`, leitura de outros bancos, alteração de usuários.
+
+### Criar o usuário (uma vez)
+
+```bash
+mysql -h SEU_HOST -P 13329 -u avnadmin -p < src/scripts/create-app-db-user.sql
+```
+
+Depois troque no ambiente:
+
+```env
+DB_USER=mente_serena_app
+DB_PASSWORD=senha-forte-e-unica
+```
+
+### Privilégios concedidos — e por quê
+
+| Privilégio | Necessário para |
+|---|---|
+| `SELECT`, `INSERT`, `UPDATE` | Operação normal do site |
+| `CREATE`, `ALTER`, `INDEX` | Migrações automáticas no boot (`CREATE TABLE IF NOT EXISTS`, `ADD COLUMN`) |
+| `CREATE TEMPORARY TABLES` | Testes de integração (tabelas que somem ao fechar a conexão) |
+
+### Privilégios **negados** — verificado contra o banco real
+
+| Operação | Resultado |
+|---|---|
+| `DELETE` | ❌ `ER_TABLEACCESS_DENIED_ERROR` |
+| `DROP TABLE` | ❌ `ER_TABLEACCESS_DENIED_ERROR` |
+| `TRUNCATE` | ❌ `ER_TABLEACCESS_DENIED_ERROR` |
+| `CREATE DATABASE` | ❌ `ER_DBACCESS_DENIED_ERROR` |
+| `SELECT * FROM mysql.user` | ❌ `ER_TABLEACCESS_DENIED_ERROR` |
+| `GRANT ...` | ❌ `ER_ACCESS_DENIED_ERROR` |
+
+A aplicação **nunca apaga registros** — nenhuma query usa `DELETE`. Se um dia precisar,
+o certo é marcar como inativo (`ativo = 0`), não apagar.
+
+> **Nota:** `CREATE`, `ALTER` e `INDEX` continuam necessários porque as migrações rodam
+> junto com o boot do servidor. Para remover isso também, separe um segundo usuário só
+> para deploy — o comentário no fim de `create-app-db-user.sql` explica como.
+
+---
 ### Testes de integração externos
 Execute `npm run test:integration` para verificar a conexão MySQL, o schema necessário, as consultas dos modelos em tabelas temporárias, o limite de fila e a autenticação no Mercado Pago. O comando exige `.env.test.local` preenchido e não utiliza `.env` nem credenciais herdadas do sistema. Execute `npm run test:config` para verificar os campos sem abrir conexões. O arquivo `.env.test.local` já é ignorado pelo Git e deve conter a configuração completa do ambiente de teste.
 

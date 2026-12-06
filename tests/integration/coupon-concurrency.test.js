@@ -16,6 +16,7 @@ const { loadTestEnvironment } = require('../../src/config/test-environment');
 
 const testEnvironment = loadTestEnvironment();
 const options = testEnvironment.database;
+for (const aviso of testEnvironment.avisos) console.warn(`[AVISO] ${aviso}`);
 
 // Pool dedicado ao teste: 5 conexões reais para simular disputa.
 const pool = mysql.createPool({ ...options, connectionLimit: 5, queueLimit: 50 });

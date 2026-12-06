@@ -16,6 +16,7 @@
     "test": "node --test tests/*.test.js",
     "test:all": "node --test --test-concurrency=1 tests/*.test.js tests/integration/*.test.js",
     "test:config": "node scripts/check-test-environment.js",
+    "test:integration": "node --test --test-concurrency=1 tests/integration/*.test.js",
     "lint:html": "html-validate \"src/frontend/*.html\"",
     "lint:css": "stylelint \"src/frontend/css/*.css\"",
     "lint": "npm run lint:html && npm run lint:css",
