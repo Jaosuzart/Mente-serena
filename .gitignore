@@ -63,8 +63,14 @@ Thumbs.db
 *.p12
 *.pfx
 
+# Arquivos com credenciais reais (gerado para colar no Render)
+VARIAVEIS-RENDER.txt
+*credenciais*.txt
+
 # Arquivos de backup
 *.bak
 *.backup
 *.old
 Mente serena/
+
+!src/config/certs/supabase
