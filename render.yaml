@@ -7,7 +7,7 @@ services:
     plan: free
     buildCommand: npm ci --omit=dev
     startCommand: npm start
-    healthCheckPath: /
+    healthCheckPath: /health
     envVars:
       - key: NODE_VERSION
         value: "24"
@@ -15,23 +15,27 @@ services:
         value: production
       - key: FRONTEND_URL
         value: https://menteserena.life
+      - key: CORS_ORIGIN
+        value: https://menteserena.life,https://www.menteserena.life
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_REFRESH_SECRET
+        sync: false
+      - key: ADMIN_TOKEN
+        sync: false
       - key: WHATSAPP_ENABLED
         value: "false"
       - key: FREE_SPOTS_LIMIT
         value: "20"
+      - key: DB_CLIENT
+        value: pg
       - key: DB_SSL
         value: "true"
       - key: DB_SSL_REJECT_UNAUTHORIZED
         value: "true"
-      - key: DB_HOST
+      - key: DB_SSL_CA
         sync: false
-      - key: DB_PORT
-        sync: false
-      - key: DB_USER
-        sync: false
-      - key: DB_PASSWORD
-        sync: false
-      - key: DB_NAME
+      - key: DATABASE_URL
         sync: false
       - key: MP_ACCESS_TOKEN
         sync: false
@@ -39,3 +43,9 @@ services:
         sync: false
       - key: MP_WEBHOOK_URL
         value: https://menteserena.life/webhook
+      - key: MP_OAUTH_CLIENT_ID
+        sync: false
+      - key: MP_OAUTH_CLIENT_SECRET
+        sync: false
+      - key: MP_OAUTH_REDIRECT_URI
+        value: https://menteserena.life/api/v1/auth/mercadopago/callback

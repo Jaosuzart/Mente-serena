@@ -117,7 +117,7 @@ after(async () => {
     await pool.end();
 });
 
-test('computeEntitlements: libera 20 aulas iniciais no Básico e todos os 5 bônus de Márcia Mariz no Pro', () => {
+test('computeEntitlements: libera 20 aulas iniciais no Básico e todos os 5 bônus de relacionamentos no Pro', () => {
     const basicEnt = computeEntitlements({
         plano: 'mensal1',
         status: 'ativa',
@@ -225,7 +225,7 @@ test('SubscriptionService: ciclo completo de assinatura digital, ativação por 
     assert.deepEqual(afterAdvance.entitlements.unlockedModuleIds, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
 });
 
-test('HTTP /api/v1/subscriptions/plans expõe planos, 20 aulas iniciais e 5 bônus de Márcia Mariz', async () => {
+test('HTTP /api/v1/subscriptions/plans expõe planos, 20 aulas iniciais e 5 bônus de relacionamentos', async () => {
     server = await new Promise(resolve => {
         const listener = app.listen(0, '127.0.0.1', () => resolve(listener));
     });
@@ -236,8 +236,18 @@ test('HTTP /api/v1/subscriptions/plans expõe planos, 20 aulas iniciais e 5 bôn
     assert.equal(body.success, true);
     assert.equal(body.data.catalog.initialLessonsCount, 21);
     assert.equal(body.data.catalog.bonusModulesCount, 5);
-    assert.equal(body.data.catalog.bonusInstructor.name, 'Márcia Mariz');
-    assert.equal(body.data.plans.length, 4);
+    assert.equal(body.data.catalog.bonusInstructor.name, 'Victor');
+    // 4 planos mensais (trial + 3 níveis) + 3 planos de período (cobrança única).
+    assert.equal(body.data.plans.length, 7);
+
+    const ids = body.data.plans.map(p => p.id);
+    for (const id of ['trial', 'mensal1', 'mensal2', 'mensal3', 'bimestral1', 'trimestral1', 'anual1']) {
+        assert.ok(ids.includes(id), `Plano ausente na API: ${id}`);
+    }
+
+    const anual = body.data.plans.find(p => p.id === 'anual1');
+    assert.equal(anual.months, 12);
+    assert.equal(anual.price, 300);
 });
 
 test('rotas privadas de assinatura rejeitam requisições sem JWT válido', async () => {

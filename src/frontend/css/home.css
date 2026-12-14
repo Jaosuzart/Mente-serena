@@ -600,10 +600,34 @@
   font-style: italic;
 }
 
+/* Equipe com 2 instrutores: os cards ficam centralizados e com largura
+   limitada para não esticarem em telas grandes. `auto-fit` + `minmax`
+   mantém o equilíbrio no desktop e empilha no mobile sem deixar buracos. */
 .home-page .instructors-grid {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
   gap: 1.5rem;
   padding-top: 1rem;
+  justify-items: center;
+  max-width: 62rem;
+  margin-inline: auto;
+}
+
+.home-page .instructors-grid > .instructor-card {
+  width: 100%;
+  max-width: 26rem;
+}
+
+/* Em telas pequenas os dois cards ocupam a linha inteira, um embaixo do outro. */
+@media (width <= 640px) {
+  .home-page .instructors-grid {
+    grid-template-columns: 1fr;
+    max-width: 100%;
+  }
+
+  .home-page .instructors-grid > .instructor-card {
+    max-width: 100%;
+  }
 }
 
 .home-page .instructors-fallback-note {
@@ -951,6 +975,205 @@
 @media (prefers-reduced-motion: reduce) {
   .home-page .button {
     transition: none;
+  }
+}
+
+/* ─── Planos de período (bimestral / trimestral / anual) ─────────────────── */
+.home-page .plan-periods {
+  margin-top: 2.5rem;
+}
+
+.home-page .plan-periods__title {
+  margin-bottom: .35rem;
+  font-size: 1.25rem;
+}
+
+.home-page .plan-periods__hint {
+  margin-bottom: 1.25rem;
+  color: var(--color-muted, #64748b);
+  font-size: .95rem;
+}
+
+.home-page .plan-periods__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.home-page .plan-period-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  align-items: flex-start;
+  padding: 1.5rem 1.25rem;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.home-page .plan-period-card h4 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.home-page .plan-period-card__price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .35rem;
+  margin: 0;
+}
+
+.home-page .plan-period-card__price strong {
+  font-size: 1.6rem;
+  line-height: 1.1;
+}
+
+.home-page .plan-period-card__price span {
+  color: var(--color-muted, #64748b);
+  font-size: .85rem;
+}
+
+.home-page .plan-period-card__note {
+  margin: 0 0 .5rem;
+  color: var(--color-accent);
+  font-size: .85rem;
+  font-weight: 600;
+}
+
+.home-page .plan-period-card .button {
+  width: 100%;
+  margin-top: auto;
+  text-align: center;
+}
+
+.home-page .plan-period-card--best {
+  border-color: var(--color-accent);
+  box-shadow: 0 12px 28px rgb(6 95 70 / 12%);
+}
+
+.home-page .plan-period-card__badge {
+  position: absolute;
+  top: -0.75rem;
+  left: 1.25rem;
+  padding: .2rem .6rem;
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: var(--color-bg);
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+
+[data-bs-theme='dark'] .home-page .plan-period-card__badge {
+  background: #d1fae5;
+  color: #064e3b;
+}
+
+/* ─── Comparativo dos planos mensais ─────────────────────────────────────── */
+.home-page .plan-compare {
+  margin-top: 2.5rem;
+}
+
+.home-page .plan-compare__title {
+  margin-bottom: 1rem;
+  font-size: 1.25rem;
+}
+
+.home-page .plan-compare__wrap {
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.home-page .plan-compare__table {
+  width: 100%;
+  min-width: 40rem;
+  border-collapse: collapse;
+  font-size: .875rem;
+}
+
+.home-page .plan-compare__caption {
+  padding: .9rem 1rem;
+  color: var(--color-muted);
+  font-size: .8rem;
+  text-align: left;
+}
+
+.home-page .plan-compare__table th,
+.home-page .plan-compare__table td {
+  padding: .85rem 1rem;
+  border-top: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.home-page .plan-compare__table thead th {
+  color: var(--color-text);
+  font-size: .95rem;
+  font-weight: 800;
+}
+
+.home-page .plan-compare__table tbody th {
+  color: var(--color-muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.home-page .plan-compare__nota {
+  margin: 0;
+  padding: .9rem 1rem;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-muted);
+  font-size: .8rem;
+}
+
+.home-page .plan-compare__economia {
+  margin-top: 1rem;
+}
+
+.home-page .plan-compare__economia-lista {
+  display: grid;
+  gap: .5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: .875rem;
+}
+
+.home-page .plan-compare__economia-lista li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+  align-items: baseline;
+  padding: .75rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: .75rem;
+  background: var(--color-surface);
+  color: var(--color-muted);
+}
+
+.home-page .plan-compare__economia-lista strong {
+  color: var(--color-text);
+}
+
+.home-page .plan-compare__economia-valor {
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+@media (width <= 860px) {
+  .home-page .plan-periods__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (width <= 560px) {
+  .home-page .plan-periods__grid {
+    grid-template-columns: 1fr;
   }
 }
 

@@ -412,6 +412,11 @@
             return;
         }
 
+        if (role === 'admin') {
+            const adminNav = document.getElementById('nav-admin');
+            if (adminNav) adminNav.hidden = false;
+        }
+
         document.getElementById('panel-content').hidden = false;
         document.getElementById('panel-greeting').textContent =
             `Olá, ${user.nome || 'instrutor'}! Gerencie seus módulos e envie aulas para revisão.`;

@@ -173,11 +173,8 @@
 
 /* ── Assinatura ────────────────────────────────────────────────────────── */
 .aulas-subscription {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
+  display: grid;
+  gap: .85rem;
   background: var(--color-accent-soft);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
@@ -553,4 +550,149 @@
   .aulas-module__trigger {
     transition: none;
   }
+}
+
+/* ── Gestão de assinatura, material e conta SaaS ───────────────────────── */
+.aulas-subscription__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+}
+
+.aulas-subscription__billing {
+  font-size: .8rem;
+  color: var(--color-muted);
+  margin-block-start: .2rem;
+}
+
+.aulas-subscription__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+  align-items: center;
+}
+
+.aulas-cancel-confirm {
+  background: var(--color-surface);
+  border: 1px solid #f5b5b5;
+  border-radius: .65rem;
+  padding: .9rem 1rem;
+  display: grid;
+  gap: .7rem;
+}
+
+.aulas-cancel-confirm p {
+  font-size: .88rem;
+  color: var(--color-text);
+}
+
+.aulas-cancel-confirm__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+}
+
+.aulas-btn--danger {
+  border-color: #d97777;
+  color: #9e1c1c;
+}
+
+.aulas-btn--danger:hover:not(:disabled) {
+  background: #fdecec;
+  border-color: #b91c1c;
+  color: #8f1d1d;
+}
+
+.aulas-material {
+  margin-block-end: 1rem;
+}
+
+.aulas-account {
+  margin-block-start: 2rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: clamp(1.1rem, 3vw, 1.5rem);
+  display: grid;
+  gap: 1.25rem;
+}
+
+.aulas-account__head h2 {
+  font-size: 1.15rem;
+  margin-block-end: .2rem;
+}
+
+.aulas-account__subtitle {
+  font-size: .88rem;
+  color: var(--color-muted);
+}
+
+.aulas-account__grid {
+  display: grid;
+  gap: 1.5rem;
+}
+
+@media (width >= 52rem) {
+  .aulas-account__grid {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
+.aulas-account__details {
+  display: grid;
+  gap: .75rem;
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: .75rem;
+  background: var(--color-bg);
+}
+
+.aulas-account__details dt {
+  font-size: .76rem;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: var(--color-muted);
+  font-weight: 700;
+}
+
+.aulas-account__details dd {
+  margin: .15rem 0 0;
+  font-size: .92rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.aulas-account__form {
+  display: grid;
+  gap: .8rem;
+}
+
+.aulas-account__form h3 {
+  font-size: 1rem;
+}
+
+.aulas-account__field {
+  display: grid;
+  gap: .25rem;
+}
+
+.aulas-account__field label {
+  font-size: .84rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.aulas-account__field input {
+  padding: .6rem .75rem;
+  border: 1px solid var(--color-border);
+  border-radius: .55rem;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-size: .9rem;
 }

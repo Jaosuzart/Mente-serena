@@ -28,13 +28,16 @@ test('falha no banco impede escuta e fecha o pool', () => {
         const assert = require('node:assert/strict');
         let closed = false;
         require.cache[require.resolve('./src/app')] = { exports: {
-            listen() { throw new Error('Não deveria abrir porta'); }
+            listen() { throw new Error('Nao deveria abrir porta'); }
         }};
         require.cache[require.resolve('./src/config/database')] = { exports: {
+            clientType: 'pg',
             query: async () => { throw new Error('offline'); },
             end: async () => { closed = true; }
         }};
         require('./src/server').start().then(() => process.exit(2), error => {
+            // O boot embrulha o erro do banco com uma mensagem explicativa,
+            // mas precisa manter a causa original (offline) na mensagem.
             assert.equal(error.message, 'offline');
             assert.equal(closed, true);
         });
@@ -53,12 +56,15 @@ test('servidor aguarda inicialização e SIGTERM encerra HTTP antes do pool', ()
         require.cache[require.resolve('./src/config/initialize-courses-database')] = { exports: { initializeCoursesDatabase: async () => {} }};
         require.cache[require.resolve('./src/config/migrations')] = { exports: { runMigrations: async () => {} }};
         require.cache[require.resolve('./src/app')] = { exports: {
-            listen(port, callback) {
+            listen(port, host, callback) {
+                // Aceita tanto listen(port, cb) quanto listen(port, host, cb).
+                if (typeof host === 'function') callback = host;
                 queueMicrotask(callback);
                 return listener;
             }
         }};
         require.cache[require.resolve('./src/config/database')] = { exports: {
+            clientType: 'pg',
             query: async () => {},
             end: async () => {
                 assert.equal(httpClosed, true);

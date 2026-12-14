@@ -84,6 +84,25 @@ class CourseAdminController {
             return ResponseHelper.error(res, error.message, 400, error);
         }
     }
+
+    static async listInstructors(req, res) {
+        try {
+            const instructors = await CourseAdminService.listInstructors(req.user);
+            return ResponseHelper.success(res, instructors);
+        } catch (error) {
+            return ResponseHelper.error(res, error.message, 400, error);
+        }
+    }
+
+    static async listLessons(req, res) {
+        try {
+            const { status, cursoId } = req.query || {};
+            const lessons = await CourseAdminService.listLessons({ status, cursoId }, req.user);
+            return ResponseHelper.success(res, lessons);
+        } catch (error) {
+            return ResponseHelper.error(res, error.message, 400, error);
+        }
+    }
 }
 
 module.exports = CourseAdminController;

@@ -2,6 +2,7 @@ const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { buildDatabaseOptions } = require('../src/config/database-options');
 const { initializeDatabase } = require('../src/config/initialize-database');
+const { initializeCoursesDatabase } = require('../src/config/initialize-courses-database');
 const { validateCheckoutInput, validateEmailOnly } = require('../src/middlewares/validateInput');
 const { getPlan } = require('../src/config/plans');
 
@@ -56,8 +57,24 @@ test('configuração preserva caracteres especiais das credenciais e limita fila
 test('URL de conexão tem prioridade e limites são configuráveis', () => {
     const config = buildDatabaseOptions({ DATABASE_URL: 'mysql://localhost/example', DB_CONN_LIMIT: '3', DB_QUEUE_LIMIT: '7' });
     assert.equal(config.uri, 'mysql://localhost/example');
+    assert.equal(config.ssl, undefined);
     assert.equal(config.connectionLimit, 3);
     assert.equal(config.queueLimit, 7);
+});
+
+test('SSL aceita CA via DB_SSL_CA / DB_SSL_CA_BASE64, valida cadeia e aplica em DATABASE_URL remota', () => {
+    const fakePem = '-----BEGIN CERTIFICATE-----\nMIIFAKE\n-----END CERTIFICATE-----';
+    const escaped = fakePem.replace(/\n/g, '\\n');
+    const cfgInline = buildDatabaseOptions({ DB_HOST: 'mysql.aivencloud.com', DB_SSL_CA: escaped });
+    assert.equal(cfgInline.ssl.ca, fakePem);
+    assert.equal(cfgInline.ssl.rejectUnauthorized, true);
+
+    const cfgBase64 = buildDatabaseOptions({
+        DATABASE_URL: 'mysql://user:pass@mysql.aivencloud.com:13333/defaultdb',
+        DB_SSL_CA_BASE64: Buffer.from(fakePem, 'utf8').toString('base64')
+    });
+    assert.equal(cfgBase64.ssl.ca, fakePem);
+    assert.equal(cfgBase64.ssl.rejectUnauthorized, true);
 });
 
 test('configuração rejeita valores que tornariam recursos ilimitados ou inválidos', () => {
@@ -82,6 +99,26 @@ test('inicialização prepara a tabela antes de inserir e propaga falhas', async
     let calls = 0;
     await assert.rejects(initializeDatabase({ query: async () => { calls++; throw new Error('offline'); } }), /offline/);
     assert.equal(calls, 1);
+});
+
+test('inicialização PostgreSQL não envia sintaxe MySQL ao banco', async () => {
+    const queries = [];
+    const pool = {
+        clientType: 'pg',
+        query: async sql => {
+            queries.push(sql);
+            return { rows: [], rowCount: 0 };
+        }
+    };
+
+    await initializeDatabase(pool);
+    await initializeCoursesDatabase(pool);
+
+    const sql = queries.join('\n');
+    assert.doesNotMatch(sql, /AUTO_INCREMENT|INSERT IGNORE|ON DUPLICATE KEY|UNIQUE KEY|ON UPDATE CURRENT_TIMESTAMP/);
+    assert.match(sql, /ON CONFLICT \(id\) DO NOTHING/);
+    assert.match(sql, /CREATE TABLE IF NOT EXISTS assinaturas/);
+    assert.match(sql, /CREATE TABLE IF NOT EXISTS assinatura_cobrancas/);
 });
 
 // Importar a aplicação deve permitir testes sem conexão ao banco ou WhatsApp.

@@ -33,6 +33,45 @@
         return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
     }
 
+    function isSafeHttpUrl(raw) {
+        if (!raw || typeof raw !== 'string') return false;
+        try {
+            const url = new URL(raw.trim());
+            return url.protocol === 'https:' || url.protocol === 'http:';
+        } catch {
+            return false;
+        }
+    }
+
+    function resolveVideoEmbed(raw) {
+        if (!isSafeHttpUrl(raw)) return null;
+        const url = new URL(raw.trim());
+        const host = url.hostname.replace(/^www\./, '').toLowerCase();
+
+        if (host === 'youtube.com' || host === 'm.youtube.com') {
+            const id = url.searchParams.get('v') || url.pathname.split('/embed/')[1]?.split('/')[0];
+            if (id && /^[\w-]{6,20}$/.test(id)) {
+                return { kind: 'iframe', src: `https://www.youtube-nocookie.com/embed/${id}` };
+            }
+        }
+        if (host === 'youtu.be') {
+            const id = url.pathname.replace(/^\//, '').split('/')[0];
+            if (id && /^[\w-]{6,20}$/.test(id)) {
+                return { kind: 'iframe', src: `https://www.youtube-nocookie.com/embed/${id}` };
+            }
+        }
+        if (host === 'vimeo.com' || host === 'player.vimeo.com') {
+            const match = url.pathname.match(/\/(\d+)/);
+            if (match) {
+                return { kind: 'iframe', src: `https://player.vimeo.com/video/${match[1]}` };
+            }
+        }
+        if (/\.(mp4|webm|ogg)(\?|$)/i.test(url.pathname)) {
+            return { kind: 'video', src: url.toString() };
+        }
+        return { kind: 'link', src: url.toString() };
+    }
+
     function isBonusUnlocked(moduleId) {
         if (!entitlements) return false;
         if (Array.isArray(entitlements.modules)) {
@@ -59,6 +98,8 @@
                     titulo: lesson.titulo || lesson.title,
                     descricao: lesson.descricao || lesson.desc || '',
                     duracao: lesson.duracao || lesson.duration || '',
+                    videoUrl: lesson.videoUrl || lesson.video_url || '',
+                    materialApoioUrl: lesson.materialApoioUrl || lesson.material_apoio_url || '',
                     moduleId: module.id,
                     moduleTitle: module.titulo || module.title,
                     moduleOrder: module.ordem || module.order,
@@ -125,6 +166,11 @@
             trigger.appendChild(info);
             trigger.appendChild(chevron);
 
+            const panel = document.createElement('div');
+            panel.id = panelId;
+            panel.className = 'aulas-module__panel';
+            panel.hidden = !isExpanded;
+
             trigger.addEventListener('click', () => {
                 const open = expandedModules.has(module.id);
                 if (open) expandedModules.delete(module.id);
@@ -149,11 +195,6 @@
 
             triggers.push(trigger);
             heading.appendChild(trigger);
-
-            const panel = document.createElement('div');
-            panel.id = panelId;
-            panel.className = 'aulas-module__panel';
-            panel.hidden = !isExpanded;
 
             const list = document.createElement('ul');
             list.className = 'aulas-lesson-list';
@@ -259,8 +300,20 @@
                     'Este módulo bônus ainda não está liberado no seu plano. Você pode adiantá-lo quando quiser.';
             }
             if (advanceBtn) {
-                advanceBtn.onclick = () => requestAdvance(lesson.moduleId);
+                advanceBtn.onclick = () => requestAdvance({ moduloId: lesson.moduleId });
                 advanceBtn.hidden = !entitlements?.canAdvanceAnyBonus && !entitlements?.isActive;
+            }
+        }
+
+        // Material de apoio
+        const materialWrap = document.getElementById('lesson-material-wrap');
+        const materialLink = document.getElementById('lesson-material-link');
+        if (materialWrap && materialLink) {
+            if (unlocked && isSafeHttpUrl(lesson.materialApoioUrl)) {
+                materialLink.href = lesson.materialApoioUrl.trim();
+                materialWrap.hidden = false;
+            } else {
+                materialWrap.hidden = true;
             }
         }
 
@@ -268,17 +321,41 @@
         const player = document.getElementById('player-container');
         if (player) {
             player.replaceChildren();
-            const placeholder = document.createElement('p');
-            placeholder.className = 'aulas-player__placeholder';
-
             if (!unlocked) {
+                const placeholder = document.createElement('p');
+                placeholder.className = 'aulas-player__placeholder';
                 placeholder.textContent = 'Conteúdo bloqueado: libere o módulo bônus para assistir.';
                 player.appendChild(placeholder);
             } else {
-                // O vídeo real vem do banco de dados (aula.videoUrl). Quando não houver,
-                // mostramos uma orientação clara em vez de um botão que não faz nada.
-                placeholder.textContent = `Aula selecionada: ${lesson.titulo}. O vídeo desta aula será exibido aqui assim que o instrutor publicar o material.`;
-                player.appendChild(placeholder);
+                const media = resolveVideoEmbed(lesson.videoUrl);
+                if (media?.kind === 'iframe') {
+                    const iframe = document.createElement('iframe');
+                    iframe.src = media.src;
+                    iframe.title = lesson.titulo;
+                    iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+                    iframe.allowFullscreen = true;
+                    player.appendChild(iframe);
+                } else if (media?.kind === 'video') {
+                    const video = document.createElement('video');
+                    video.src = media.src;
+                    video.controls = true;
+                    video.playsInline = true;
+                    video.preload = 'metadata';
+                    player.appendChild(video);
+                } else if (media?.kind === 'link') {
+                    const link = document.createElement('a');
+                    link.href = media.src;
+                    link.target = '_blank';
+                    link.rel = 'noopener noreferrer';
+                    link.className = 'aulas-btn aulas-btn--primary';
+                    link.textContent = 'Assistir vídeo da aula';
+                    player.appendChild(link);
+                } else {
+                    const placeholder = document.createElement('p');
+                    placeholder.className = 'aulas-player__placeholder';
+                    placeholder.textContent = `Aula selecionada: ${lesson.titulo}. O vídeo desta aula será exibido aqui assim que o instrutor publicar o material.`;
+                    player.appendChild(placeholder);
+                }
             }
         }
 
@@ -295,6 +372,12 @@
             doneBtn.textContent = isDone ? 'Concluída ✓' : 'Marcar como concluída';
             doneBtn.setAttribute('aria-pressed', String(isDone));
             doneBtn.classList.toggle('is-done', isDone);
+        }
+
+        try {
+            localStorage.setItem('ms_last_lesson', String(lesson.id));
+        } catch {
+            // Ignora.
         }
 
         updateProgress();
@@ -327,42 +410,77 @@
     // ── Assinatura ───────────────────────────────────────────────────────────
     function renderSubscription() {
         const planLabel = document.getElementById('sub-plan-label');
+        const billingInfo = document.getElementById('sub-billing-info');
         const badge = document.getElementById('sub-badge-status');
         const count = document.getElementById('sub-lessons-count');
+        const advanceAllBtn = document.getElementById('btn-advance-all');
+        const cancelBtn = document.getElementById('btn-cancel-subscription');
+        const cancelBox = document.getElementById('cancel-confirm-box');
+
+        if (cancelBox) cancelBox.hidden = true;
 
         if (!subscription) {
             if (planLabel) planLabel.textContent = 'Nenhuma assinatura ativa encontrada.';
+            if (billingInfo) billingInfo.hidden = true;
             if (badge) {
                 badge.textContent = 'Sem assinatura';
                 badge.className = 'aulas-badge aulas-badge--warn';
             }
             if (count) count.textContent = 'Aulas iniciais liberadas em modo demonstração.';
+            if (advanceAllBtn) advanceAllBtn.hidden = true;
+            if (cancelBtn) cancelBtn.hidden = true;
             return;
         }
 
         if (planLabel) {
             planLabel.textContent = `${subscription.planoNome || subscription.plano || 'Plano'} · ${subscription.email || ''}`;
         }
+        if (billingInfo) {
+            const parts = [];
+            if (subscription.subscriptionCode) parts.push(`Código: ${subscription.subscriptionCode}`);
+            if (subscription.proximoVencimento) {
+                const dt = new Date(subscription.proximoVencimento);
+                if (!Number.isNaN(dt.getTime())) {
+                    parts.push(`Próxima renovação: ${dt.toLocaleDateString('pt-BR')}`);
+                }
+            }
+            if (parts.length > 0) {
+                billingInfo.textContent = parts.join(' · ');
+                billingInfo.hidden = false;
+            } else {
+                billingInfo.hidden = true;
+            }
+        }
+
+        const active = Boolean(entitlements?.isActive);
         if (badge) {
-            const active = Boolean(entitlements?.isActive);
             badge.textContent = String(subscription.status || '').toUpperCase() || '—';
             badge.className = `aulas-badge ${active ? 'aulas-badge--ok' : 'aulas-badge--warn'}`;
         }
         if (count && entitlements) {
             count.textContent = `${entitlements.unlockedLessonsCount} de ${entitlements.totalLessonsCount} aulas liberadas`;
         }
+
+        const hasLockedBonus = Array.isArray(entitlements?.modules)
+            && entitlements.modules.some(m => m.isBonus && !m.unlocked);
+
+        if (advanceAllBtn) {
+            advanceAllBtn.hidden = !(active && hasLockedBonus);
+        }
+        if (cancelBtn) {
+            cancelBtn.hidden = !active;
+        }
     }
 
-    async function requestAdvance(moduloId) {
+    async function requestAdvance({ moduloId = null, advanceAll = false }) {
         if (!api.isAuthenticated) {
             window.location.href = 'login.html?next=aulas.html';
             return;
         }
-        setFeedback('Solicitando adiantamento do módulo bônus...');
+        setFeedback(advanceAll ? 'Solicitando adiantamento de todos os módulos bônus...' : 'Solicitando adiantamento do módulo bônus...');
         try {
-            const { response, data } = await api.post('/api/v1/subscriptions/advance', {
-                modulo_id: moduloId
-            });
+            const body = advanceAll ? { advance_all: true } : { modulo_id: moduloId };
+            const { response, data } = await api.post('/api/v1/subscriptions/advance', body);
 
             if (!response.ok) {
                 throw new Error(data?.message || 'Não foi possível solicitar o adiantamento.');
@@ -370,12 +488,12 @@
 
             const payload = data.data;
             if (payload?.unlockedImmediately) {
-                setFeedback('Módulo liberado! Recarregando suas aulas...', 'success');
+                setFeedback('Módulos liberados! Recarregando suas aulas...', 'success');
                 await loadSubscription();
                 renderLesson();
                 return;
             }
-            if (payload?.init_point && /^https?:\/\//i.test(payload.init_point)) {
+            if (payload?.init_point && isSafeHttpUrl(payload.init_point)) {
                 setFeedback('Redirecionando para o pagamento...');
                 window.location.href = payload.init_point;
                 return;
@@ -383,6 +501,25 @@
             setFeedback('Adiantamento solicitado. Aguarde a confirmação.', 'success');
         } catch (error) {
             setFeedback(error.message, 'error');
+        }
+    }
+
+    async function cancelSubscription() {
+        const confirmBtn = document.getElementById('btn-confirm-cancel');
+        if (confirmBtn) confirmBtn.disabled = true;
+        setFeedback('Processando cancelamento da assinatura...');
+        try {
+            const { response, data } = await api.post('/api/v1/subscriptions/cancel', {});
+            if (!response.ok) {
+                throw new Error(data?.message || 'Não foi possível cancelar a assinatura.');
+            }
+            setFeedback('Assinatura cancelada. Novas cobranças recorrentes foram interrompidas.', 'success');
+            await loadSubscription();
+            renderLesson();
+        } catch (error) {
+            setFeedback(error.message, 'error');
+        } finally {
+            if (confirmBtn) confirmBtn.disabled = false;
         }
     }
 
@@ -414,6 +551,30 @@
             }
         } catch {
             completedLessonIds = new Set();
+        }
+    }
+
+    async function loadAccountInfo(user) {
+        const nameEl = document.getElementById('account-name');
+        const emailEl = document.getElementById('account-email');
+        const roleEl = document.getElementById('account-role');
+        const mpEl = document.getElementById('account-mp-status');
+
+        if (nameEl) nameEl.textContent = user.nome || '—';
+        if (emailEl) emailEl.textContent = user.email || '—';
+        if (roleEl) roleEl.textContent = user.role || 'aluno';
+
+        if (mpEl) {
+            try {
+                const { response, data } = await api.get('/api/v1/auth/mercadopago/status');
+                if (response.ok) {
+                    mpEl.textContent = data?.data?.connected ? 'Conectado' : 'Não vinculado';
+                } else {
+                    mpEl.textContent = 'Não vinculado';
+                }
+            } catch {
+                mpEl.textContent = 'Não verificado';
+            }
         }
     }
 
@@ -452,6 +613,17 @@
             document.getElementById('student-panel').hidden = false;
             const user = api.user || {};
             document.getElementById('student-name').textContent = user.nome || user.email || 'Aluno(a)';
+
+            const role = user.role || 'aluno';
+            if (['instrutor', 'admin'].includes(role)) {
+                const navInst = document.getElementById('nav-instructor');
+                if (navInst) navInst.hidden = false;
+            }
+            if (role === 'admin') {
+                const navAdmin = document.getElementById('nav-admin');
+                if (navAdmin) navAdmin.hidden = false;
+            }
+            loadAccountInfo(user);
         } else {
             document.getElementById('guest-panel').hidden = false;
             document.getElementById('btn-logout').hidden = true;
@@ -461,7 +633,7 @@
         try {
             const { response, data } = await api.get('/api/v1/courses/catalog');
             if (response.ok) catalog = data.data;
-        } catch (error) {
+        } catch {
             setFeedback('Não foi possível carregar o catálogo do curso.', 'error');
         }
 
@@ -483,7 +655,7 @@
         try {
             const saved = localStorage.getItem('ms_last_lesson');
             if (saved) {
-                const index = allLessons.findIndex(l => l.id === saved);
+                const index = allLessons.findIndex(l => String(l.id) === String(saved));
                 if (index >= 0) currentIndex = index;
             }
         } catch {
@@ -497,6 +669,60 @@
     document.getElementById('btn-prev')?.addEventListener('click', () => loadLesson(currentIndex - 1));
     document.getElementById('btn-next')?.addEventListener('click', () => loadLesson(currentIndex + 1));
     document.getElementById('btn-mark-done')?.addEventListener('click', markDone);
+
+    document.getElementById('btn-advance-all')?.addEventListener('click', () => {
+        requestAdvance({ advanceAll: true });
+    });
+
+    document.getElementById('btn-cancel-subscription')?.addEventListener('click', () => {
+        const box = document.getElementById('cancel-confirm-box');
+        if (box) box.hidden = false;
+    });
+
+    document.getElementById('btn-abort-cancel')?.addEventListener('click', () => {
+        const box = document.getElementById('cancel-confirm-box');
+        if (box) box.hidden = true;
+    });
+
+    document.getElementById('btn-confirm-cancel')?.addEventListener('click', cancelSubscription);
+
+    document.getElementById('change-password-form')?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        setFeedback('');
+        const currentPassword = document.getElementById('current-password').value;
+        const newPassword = document.getElementById('new-password').value;
+        const confirmPassword = document.getElementById('confirm-new-password').value;
+
+        if (!currentPassword || newPassword.length < 8) {
+            setFeedback('Informe a senha atual e uma nova senha com pelo menos 8 caracteres.', 'error');
+            return;
+        }
+        if (newPassword !== confirmPassword) {
+            setFeedback('A confirmação da nova senha não confere.', 'error');
+            return;
+        }
+
+        const btn = document.getElementById('btn-change-password');
+        if (btn) btn.disabled = true;
+        try {
+            const { response, data } = await api.post('/api/v1/auth/change-password', {
+                currentPassword,
+                newPassword
+            });
+            if (!response.ok) {
+                throw new Error(data?.message || 'Não foi possível atualizar a senha.');
+            }
+            api.clearSession();
+            setFeedback('Senha atualizada com sucesso! Redirecionando para o login...', 'success');
+            setTimeout(() => {
+                window.location.href = 'login.html?next=aulas.html';
+            }, 1200);
+        } catch (error) {
+            setFeedback(error.message, 'error');
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    });
 
     document.getElementById('btn-logout')?.addEventListener('click', async () => {
         await api.logout();

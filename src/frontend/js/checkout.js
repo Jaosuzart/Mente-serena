@@ -29,6 +29,9 @@ document.addEventListener('DOMContentLoaded', () => {
         mensal1: { price: 30 },
         mensal2: { price: 40 },
         mensal3: { price: 60 },
+        bimestral1: { price: 54 },
+        trimestral1: { price: 81 },
+        anual1: { price: 300 },
     };
 
     function precoDoPlano(plano) {

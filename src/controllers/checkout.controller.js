@@ -142,6 +142,45 @@ const createPreference = async (req, res) => {
         }
         const isOneTimeMethod = ['pix', 'boleto'].includes(metodoPagamento);
 
+        // Planos bimestral/trimestral/anual são cobrança ÚNICA pelo período
+        // inteiro (não é assinatura recorrente): vão sempre pelo checkout avulso.
+        const planosPeriodo = ['bimestral1', 'trimestral1', 'anual1'];
+        if (planosPeriodo.includes(plan)) {
+            const orderIdPeriodo = `MS-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+            try {
+                await OrderModel.createOrder({
+                    order_id: orderIdPeriodo,
+                    usuario_id: null,
+                    nome: nome || normalizedEmail,
+                    email: normalizedEmail,
+                    valor: productPrice,
+                    plano: plan,
+                    cupom_codigo: cupomCodigo,
+                    cupom_desconto: descontoAplicado || 0
+                });
+            } catch (orderError) {
+                console.error('[Checkout] Erro ao registrar pedido do plano de período:', orderError);
+            }
+
+            return await criarCheckoutAvulso({
+                res,
+                orderId: orderIdPeriodo,
+                nome: nome || normalizedEmail,
+                normalizedEmail,
+                plan,
+                productId,
+                productTitle,
+                productPrice,
+                metodoPagamento,
+                cupomCodigo,
+                descontoAplicado,
+                cupomMensagem,
+                safeFrontendUrl,
+                webhookUrl: getWebhookUrl(),
+                motivo: 'plano_de_periodo_avulso'
+            });
+        }
+
         if (plan === 'trial' && isOneTimeMethod) {
             return res.status(422).json({
                 error: 'O teste grátis de 15 dias exige cartão de crédito via assinatura recorrente.'

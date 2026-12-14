@@ -40,7 +40,8 @@ function getCatalogSummary() {
         bonusModulesCount: bonusModules.length,
         bonusLessonsCount: bonusModules.reduce((acc, mod) => acc + mod.lessons.length, 0),
         totalLessonsCount: CURRICULUM_MODULES.reduce((acc, mod) => acc + mod.lessons.length, 0),
-        bonusInstructor: getInstructorById('marcia-mariz') || null,
+        // Instrutor dos módulos bônus: Victor (equipe atual tem 2 instrutores).
+        bonusInstructor: getInstructorById('victor') || null,
         upcomingCourses: UPCOMING_COURSES.map(course => ({
             ...course,
             instructorName: getInstructorById(course.instructorId)?.name || 'Equipe Mente Serena'
@@ -639,7 +640,7 @@ class SubscriptionService {
             return !mod || !mod.isBonus;
         });
         if (invalidTarget) {
-            throw new Error('Somente os 5 módulos bônus de Márcia Mariz podem ser adiantados.');
+            throw new Error('Somente os 5 módulos bônus podem ser adiantados.');
         }
 
         const alreadyUnlocked = targetModuleIds.every(id => entitlements.unlockedModuleIds.includes(id));
@@ -685,8 +686,8 @@ class SubscriptionService {
 
         const advanceOrderId = `adv-${crypto.randomUUID()}`;
         const itemTitle = pendingIds.length === 1
-            ? `Adiantamento Bônus (Márcia Mariz) — Módulo ${pendingIds[0]}`
-            : `Adiantamento de ${pendingIds.length} Módulos Bônus — Márcia Mariz`;
+            ? `Adiantamento Bônus — Módulo ${pendingIds[0]}`
+            : `Adiantamento de ${pendingIds.length} Módulos Bônus`;
 
         await OrderModel.createOrder({
             preference_id: null,

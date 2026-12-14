@@ -1,4 +1,4 @@
-require('dotenv').config();
+require('./config/load-env');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -35,9 +35,16 @@ app.use(helmet({
             styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://cdn.jsdelivr.net'],
             fontSrc: ["'self'", 'https://fonts.gstatic.com', 'https://cdn.jsdelivr.net'],
             imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
-            mediaSrc: ["'self'", 'data:', 'blob:'],
+            mediaSrc: ["'self'", 'data:', 'blob:', 'https:'],
             connectSrc: ["'self'", 'https://api.mercadopago.com'],
-            frameSrc: ["'self'", 'https://www.mercadopago.com.br', 'https://www.mercadopago.com'],
+            frameSrc: [
+                "'self'",
+                'https://www.mercadopago.com.br',
+                'https://www.mercadopago.com',
+                'https://www.youtube.com',
+                'https://www.youtube-nocookie.com',
+                'https://player.vimeo.com'
+            ],
             objectSrc: ["'none'"],
             baseUri: ["'self'"],
             formAction: ["'self'", 'https://www.mercadopago.com.br']

@@ -12,7 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/home.css">
     <link rel="stylesheet" href="css/aulas.css">
-<link rel="stylesheet" href="css/tipografia.css">
+    <link rel="stylesheet" href="css/tipografia.css">
 </head>
 
 <body class="home-page aulas-page">
@@ -27,6 +27,8 @@
             <nav class="site-nav" aria-label="Navegação da área do aluno">
                 <a href="index.html">Início</a>
                 <a href="aulas.html" aria-current="page">Minhas aulas</a>
+                <a href="instrutor.html" id="nav-instructor" hidden>Painel do Instrutor</a>
+                <a href="admin.html" id="nav-admin" hidden>Administração</a>
                 <a href="contato.html">Suporte</a>
             </nav>
             <div class="aulas-user">
@@ -65,13 +67,38 @@
             </section>
 
             <section class="aulas-subscription" aria-labelledby="subscription-title">
-                <div>
-                    <h2 id="subscription-title">Sua assinatura</h2>
-                    <p id="sub-plan-label" class="aulas-subscription__plan">Verificando…</p>
+                <div class="aulas-subscription__main">
+                    <div>
+                        <h2 id="subscription-title">Sua assinatura</h2>
+                        <p id="sub-plan-label" class="aulas-subscription__plan">Verificando…</p>
+                        <p id="sub-billing-info" class="aulas-subscription__billing" hidden></p>
+                    </div>
+                    <div class="aulas-subscription__status">
+                        <span id="sub-badge-status" class="aulas-badge">—</span>
+                        <span id="sub-lessons-count" class="aulas-subscription__count">—</span>
+                    </div>
                 </div>
-                <div class="aulas-subscription__status">
-                    <span id="sub-badge-status" class="aulas-badge">—</span>
-                    <span id="sub-lessons-count" class="aulas-subscription__count">—</span>
+
+                <div class="aulas-subscription__actions">
+                    <button type="button" id="btn-advance-all" class="aulas-btn aulas-btn--primary" hidden>
+                        Adiantar todos os bônus
+                    </button>
+                    <a id="link-upgrade-plan" class="aulas-btn" href="checkout.html">Planos e upgrade</a>
+                    <button type="button" id="btn-cancel-subscription" class="aulas-btn aulas-btn--danger" hidden>
+                        Cancelar assinatura
+                    </button>
+                </div>
+
+                <div id="cancel-confirm-box" class="aulas-cancel-confirm" hidden>
+                    <p>Tem certeza que deseja cancelar sua assinatura recorrente? As cobranças futuras serão interrompidas.</p>
+                    <div class="aulas-cancel-confirm__actions">
+                        <button type="button" id="btn-confirm-cancel" class="aulas-btn aulas-btn--danger">
+                            Confirmar cancelamento
+                        </button>
+                        <button type="button" id="btn-abort-cancel" class="aulas-btn">
+                            Manter assinatura
+                        </button>
+                    </div>
                 </div>
             </section>
 
@@ -93,6 +120,12 @@
                         <p id="lesson-detail-desc" class="aulas-lesson-detail__desc">—</p>
 
                         <div id="lesson-instructor-meta" class="aulas-instructor"></div>
+
+                        <div id="lesson-material-wrap" class="aulas-material" hidden>
+                            <a id="lesson-material-link" class="aulas-btn" href="#" target="_blank" rel="noopener noreferrer">
+                                Abrir material de apoio
+                            </a>
+                        </div>
 
                         <div id="lesson-locked" class="aulas-locked" hidden>
                             <p id="lesson-locked-text">Este módulo bônus ainda não está liberado no seu plano.</p>
@@ -120,6 +153,52 @@
                     <div id="modules-accordion" class="aulas-accordion"></div>
                 </aside>
             </div>
+
+            <section id="account-section" class="aulas-account" aria-labelledby="account-title">
+                <div class="aulas-account__head">
+                    <h2 id="account-title">Minha Conta e Segurança</h2>
+                    <p class="aulas-account__subtitle">Consulte os dados do seu perfil, vínculo com Mercado Pago e altere sua senha.</p>
+                </div>
+                <div class="aulas-account__grid">
+                    <dl class="aulas-account__details">
+                        <div>
+                            <dt>Nome</dt>
+                            <dd id="account-name">—</dd>
+                        </div>
+                        <div>
+                            <dt>E-mail</dt>
+                            <dd id="account-email">—</dd>
+                        </div>
+                        <div>
+                            <dt>Perfil</dt>
+                            <dd id="account-role">aluno</dd>
+                        </div>
+                        <div>
+                            <dt>Mercado Pago</dt>
+                            <dd id="account-mp-status">Verificando…</dd>
+                        </div>
+                    </dl>
+
+                    <form id="change-password-form" class="aulas-account__form" novalidate>
+                        <h3>Alterar senha</h3>
+                        <div class="aulas-account__field">
+                            <label for="current-password">Senha atual</label>
+                            <input type="password" id="current-password" autocomplete="current-password" required minlength="8" placeholder="Sua senha atual">
+                        </div>
+                        <div class="aulas-account__field">
+                            <label for="new-password">Nova senha</label>
+                            <input type="password" id="new-password" autocomplete="new-password" required minlength="8" placeholder="Mínimo de 8 caracteres">
+                        </div>
+                        <div class="aulas-account__field">
+                            <label for="confirm-new-password">Confirmar nova senha</label>
+                            <input type="password" id="confirm-new-password" autocomplete="new-password" required minlength="8" placeholder="Repita a nova senha">
+                        </div>
+                        <button type="submit" id="btn-change-password" class="aulas-btn aulas-btn--primary">
+                            Atualizar senha
+                        </button>
+                    </form>
+                </div>
+            </section>
         </div>
     </main>
 

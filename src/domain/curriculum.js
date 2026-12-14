@@ -6,8 +6,7 @@ const { INSTRUCTORS } = require('./instructors');
 const { CURRICULUM_MODULES, UPCOMING_COURSES } = require('./curriculumModules');
 
 function getInstructorById(id) {
-    const normalizedId = id === 'tia-marcia' ? 'marcia-mariz' : id;
-    return INSTRUCTORS.find(instructor => instructor.id === normalizedId) || null;
+    return INSTRUCTORS.find(instructor => instructor.id === id) || null;
 }
 
 function getInstructorInitials(name) {

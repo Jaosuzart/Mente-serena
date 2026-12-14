@@ -57,6 +57,54 @@ const PLANS = Object.freeze({
         scheduledBonusIntervalDays: 0,
         advanceSingleModulePrice: 0,
         advanceAllBonusPrice: 0
+    }),
+
+    // ─── Planos com pagamento parcelado (cobrança única, N meses) ───────────
+    // `months` = quantos meses o acesso cobre. O preço é o total do período.
+    bimestral1: Object.freeze({
+        id: 'bimestral1',
+        name: 'Plano Básico (Bimestral)',
+        price: 54,
+        months: 2,
+        period: 'bimestral',
+        title: 'Curso Mente Serena - Básico (Bimestral)',
+        productId: 'curso_mente_serena_bimestral_1',
+        initialLessonsCount: 20,
+        bonusModulesIncluded: Object.freeze([]),
+        adiantamentoIncluso: false,
+        scheduledBonusIntervalDays: 7,
+        advanceSingleModulePrice: ADVANCE_PRICING.SINGLE_MODULE_PRICE,
+        advanceAllBonusPrice: ADVANCE_PRICING.ALL_BONUS_BASIC_PRICE
+    }),
+    trimestral1: Object.freeze({
+        id: 'trimestral1',
+        name: 'Plano Básico (Trimestral)',
+        price: 81,
+        months: 3,
+        period: 'trimestral',
+        title: 'Curso Mente Serena - Básico (Trimestral)',
+        productId: 'curso_mente_serena_trimestral_1',
+        initialLessonsCount: 20,
+        bonusModulesIncluded: Object.freeze([]),
+        adiantamentoIncluso: false,
+        scheduledBonusIntervalDays: 7,
+        advanceSingleModulePrice: ADVANCE_PRICING.SINGLE_MODULE_PRICE,
+        advanceAllBonusPrice: ADVANCE_PRICING.ALL_BONUS_BASIC_PRICE
+    }),
+    anual1: Object.freeze({
+        id: 'anual1',
+        name: 'Plano Básico (Anual)',
+        price: 300,
+        months: 12,
+        period: 'anual',
+        title: 'Curso Mente Serena - Básico (Anual)',
+        productId: 'curso_mente_serena_anual_1',
+        initialLessonsCount: 20,
+        bonusModulesIncluded: Object.freeze([]),
+        adiantamentoIncluso: false,
+        scheduledBonusIntervalDays: 7,
+        advanceSingleModulePrice: ADVANCE_PRICING.SINGLE_MODULE_PRICE,
+        advanceAllBonusPrice: ADVANCE_PRICING.ALL_BONUS_BASIC_PRICE
     })
 });
 

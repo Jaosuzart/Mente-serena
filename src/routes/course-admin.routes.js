@@ -8,10 +8,12 @@ router.use(requireAdmin);
 
 router.post('/', CourseAdminController.createCourse);
 router.get('/', CourseAdminController.listCourses);
+router.get('/instructors', CourseAdminController.listInstructors);
+router.get('/lessons', CourseAdminController.listLessons);
+router.get('/audit-logs', CourseAdminController.listAuditLogs);
 router.post('/:id/instructors', CourseAdminController.assignInstructor);
 router.patch('/:id/status', CourseAdminController.updateCourseStatus);
 router.post('/:id/modules', CourseAdminController.createModule);
 router.patch('/lessons/:id/review', CourseAdminController.reviewLesson);
-router.get('/audit-logs', CourseAdminController.listAuditLogs);
 
 module.exports = router;

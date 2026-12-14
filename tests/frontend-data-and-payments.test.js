@@ -17,9 +17,13 @@ after(async () => {
     await pool.end();
 });
 
-test('Instructors registry: não contém Alan Suzart, inclui Márcia Mariz e possui metadados completos', () => {
+test('Instructors registry: equipe tem exatamente João Marcelo e Victor, com metadados completos', () => {
     const { INSTRUCTORS, getInstructorInitials, getInstructorById } = instructorsModule;
-    assert.ok(Array.isArray(INSTRUCTORS) && INSTRUCTORS.length >= 5);
+    assert.ok(Array.isArray(INSTRUCTORS));
+
+    // Regra do projeto: apenas 2 instrutores.
+    assert.equal(INSTRUCTORS.length, 2);
+    assert.deepEqual(INSTRUCTORS.map(i => i.id).sort(), ['joao-marcelo', 'victor']);
 
     for (const instructor of INSTRUCTORS) {
         assert.ok(instructor.id && instructor.name && instructor.role && instructor.bio);
@@ -28,23 +32,27 @@ test('Instructors registry: não contém Alan Suzart, inclui Márcia Mariz e pos
         assert.equal(/alan\s+suzart/i.test(`${instructor.name} ${instructor.bio} ${instructor.avatarUrl}`), false);
     }
 
-    const marciaMariz = getInstructorById('marcia-mariz');
-    assert.ok(marciaMariz);
-    assert.equal(marciaMariz.name, 'Márcia Mariz');
-    assert.equal(marciaMariz.role, 'Coach Especializada em Relacionamentos');
-    assert.match(marciaMariz.avatarAlt, /Márcia Mariz/i);
-    assert.match(marciaMariz.bio, /relacionamentos/i);
-    assert.equal(getInstructorById('tia-marcia')?.id, 'marcia-mariz');
+    const victor = getInstructorById('victor');
+    assert.ok(victor);
+    assert.equal(victor.name, 'Victor');
+    // Currículo do Victor: programação (C#, MySQL, SQL Server) + relacionamentos.
+    assert.match(victor.bio, /C#/);
+    assert.match(victor.bio, /MySQL/);
+    assert.match(victor.bio, /SQL Server/);
+    assert.match(victor.role, /Programação/i);
+
+    // Instrutores removidos não podem voltar por engano.
+    for (const removido of ['marcia-mariz', 'tia-marcia', 'luan-castro', 'nilton-lima-filho', 'eliseu']) {
+        assert.equal(getInstructorById(removido), undefined, `${removido} deveria ter sido removido`);
+    }
 
     assert.equal(getInstructorInitials('João Marcelo'), 'JM');
-    assert.equal(getInstructorInitials('Nilton Lima Filho'), 'NF');
-    assert.equal(getInstructorInitials('Eliseu'), 'EL');
-    assert.equal(getInstructorInitials('Márcia Mariz'), 'MM');
+    assert.equal(getInstructorInitials('Victor'), 'VI');
     assert.equal(getInstructorInitials(''), 'MS');
     assert.equal(getInstructorById('joao-marcelo')?.name, 'João Marcelo');
 });
 
-test('Curriculum registry: 5 módulos iniciais (20 aulas imediatas) + 5 últimos módulos bônus por Márcia Mariz (20 aulas bônus)', () => {
+test('Curriculum registry: 5 módulos iniciais (20 aulas imediatas) + 5 módulos bônus (20 aulas bônus)', () => {
     const { CURRICULUM_MODULES } = curriculumModule;
     const { getInstructorById } = instructorsModule;
 
@@ -62,7 +70,7 @@ test('Curriculum registry: 5 módulos iniciais (20 aulas imediatas) + 5 últimos
 
     for (const mod of lastFiveBonusModules) {
         assert.equal(mod.isBonus, true);
-        assert.equal(mod.instructorId, 'marcia-mariz');
+        assert.equal(mod.instructorId, 'victor');
         assert.equal(mod.releaseStatus, 'agendado');
         assert.equal(mod.lessons.length, 4);
     }

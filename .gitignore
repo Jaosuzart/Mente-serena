@@ -56,6 +56,9 @@ Thumbs.db
 
 # Chaves e certificados privados
 *.pem
+# Exceção: certificado CA público do banco gerenciado (necessário no deploy do Render).
+!src/config/certs/mysql-ca.pem/
+!src/config/certs/mysql-ca.pem/ca.pem
 *.key
 *.p12
 *.pfx

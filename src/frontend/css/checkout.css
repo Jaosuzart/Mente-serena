@@ -94,7 +94,9 @@ body {
     font-weight: 800;
     margin-bottom: 8px;
     line-height: 1.2;
-    color: var(--primary-color);
+
+    /* --text-color: claro no modo escuro, escuro no claro (--primary-color era azul-marinho) */
+    color: var(--text-color);
 }
 
 .header p {

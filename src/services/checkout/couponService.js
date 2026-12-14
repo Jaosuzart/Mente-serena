@@ -33,7 +33,12 @@ async function validarCupom(email, codigoCupom) {
         return { valido: false, desconto: 0, codigo, mensagem: disponibilidade.motivo };
     }
 
-    if (cupom.tipo === 'novo_usuario') {
+    // Esquema real da tabela `cupons`: `percentual` e `valor_fixo`
+    // (a coluna `desconto` do código antigo não existe mais).
+    const percentual = Number(cupom.percentual ?? cupom.desconto ?? 0) || 0;
+    const tipo = cupom.tipo || 'geral';
+
+    if (tipo === 'novo_usuario') {
         const novo = await isUsuarioNovo(email);
         if (!novo) {
             return {
@@ -47,10 +52,10 @@ async function validarCupom(email, codigoCupom) {
 
     return {
         valido: true,
-        desconto: Number(cupom.desconto),
+        desconto: percentual,
         codigo,
-        tipo: cupom.tipo,
-        mensagem: `✅ Cupom aplicado! ${Number(cupom.desconto)}% de desconto. (${cupom.descricao || codigo})`
+        tipo,
+        mensagem: `✅ Cupom aplicado! ${percentual}% de desconto. (${cupom.descricao || codigo})`
     };
 }
 
@@ -84,11 +89,11 @@ function aplicarDesconto(precoOriginal, percentual) {
 async function registrarUsoCupom(email, codigo, desconto, orderId) {
     if (!codigo || !orderId) return false;
 
+    // Postgres: ON CONFLICT em vez de ON DUPLICATE KEY UPDATE.
     const [result] = await db.query(
         `INSERT INTO uso_cupons (email, cupom, desconto_aplicado, order_id)
          VALUES (?, ?, ?, ?)
-         ON DUPLICATE KEY UPDATE
-             desconto_aplicado = VALUES(desconto_aplicado)`,
+         ON CONFLICT DO NOTHING`,
         [email, normalizarCodigo(codigo), Number(desconto) || 0, orderId]
     );
 
@@ -124,8 +129,9 @@ async function revalidarCupomDoPedido({ email, codigo, descontoEsperado }) {
         }
     }
 
+    const percentualAtual = Number(cupom.percentual ?? cupom.desconto ?? 0) || 0;
     if (descontoEsperado !== null && descontoEsperado !== undefined
-        && Number(descontoEsperado) !== Number(cupom.desconto)) {
+        && Number(descontoEsperado) !== percentualAtual) {
         return { ok: false, motivo: 'desconto_divergente' };
     }
 
