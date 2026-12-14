@@ -48,7 +48,7 @@
     'use strict';
 
     /**
-     * Equipe do Mente Serena: APENAS 2 instrutores (João Marcelo e Victor).
+     * Equipe do Mente Serena: APENAS 1 instrutor (João Marcelo).
      * Esta lista precisa ficar idêntica a `src/domain/instructors.js` (backend),
      * que é a fonte de verdade usada pela API.
      * @type {Instructor[]}
@@ -58,26 +58,13 @@
             id: 'joao-marcelo',
             name: 'João Marcelo',
             role: 'Coordenação e Inteligência Emocional',
-            bio: 'Estudante de Desenvolvimento de Sistemas e organizador do Mente Serena. Conduz os conteúdos sobre autoconhecimento, leitura social, pausa consciente, ciências humanas e tecnologia.',
+            bio: 'Organizador e curador do Mente Serena. Conduz os conteúdos sobre autoconhecimento, leitura social, pausa consciente, comunicação não-violenta e relações interpessoais.',
             avatarUrl: 'assets/images/foto_de_joao.webp',
             avatarAlt: 'Retrato de João Marcelo, coordenador e instrutor do Mente Serena',
             specialties: [
                 'Módulo 01 — Inteligência Emocional',
                 'Autoconhecimento',
                 'Leitura Social'
-            ]
-        },
-        {
-            id: 'victor',
-            name: 'Victor',
-            role: 'Programação e Relacionamentos',
-            bio: 'Técnico em Desenvolvimento de Sistemas e programador back-end, com foco em C#, MySQL e SQL Server. No Mente Serena conduz também os módulos de relacionamentos e vínculos saudáveis.',
-            avatarUrl: 'assets/images/victor.webp',
-            avatarAlt: 'Retrato de Victor, instrutor de programação e relacionamentos do Mente Serena',
-            specialties: [
-                'Programação — C#, MySQL e SQL Server',
-                'Módulos Bônus — Relacionamentos',
-                'Back-end e Banco de Dados'
             ]
         }
     ];

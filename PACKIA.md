@@ -5,19 +5,25 @@ Arquivo de memória entre sessões. Leia antes de alterar código.
 ## Regras do projeto
 
 ### Equipe de instrutores (definido em 2026)
-- O curso tem **exatamente 2 instrutores**: **João Marcelo** e **Victor**.
-- Removidos: Luan Castro, Nilton Lima Filho, Eliseu e Márcia Mariz.
+- O curso tem **exatamente 1 instrutor**: **João Marcelo**.
+- Removidos: Victor, Luan Castro, Nilton Lima Filho, Eliseu e Márcia Mariz.
 - Fontes que precisam ficar sincronizadas:
   - `src/domain/instructors.js` (backend, fonte de verdade da API)
   - `src/frontend/js/data/instructors.js` (espelho do frontend)
   - `src/domain/curriculumModules.js` e `src/frontend/js/data/curriculum.js`
     (campo `instructorId` de cada módulo)
-- Currículo do Victor: Técnico em Desenvolvimento de Sistemas, programador
-  back-end com foco em **C#, MySQL e SQL Server**, além dos módulos de
-  relacionamentos.
-- Atribuição atual dos módulos:
-  - Módulos 1, 4, 5 → João Marcelo
-  - Módulos 2, 3 e os 5 bônus (6 a 10) → Victor
+- Todos os módulos (1 a 5 e os 5 bônus) → João Marcelo.
+
+### Posicionamento do produto (definido em 2026)
+- O Mente Serena é **100% focado em desenvolvimento pessoal**: comunicação,
+  relações interpessoais, filosofia aplicada e inteligência emocional.
+- **Não** vender formação técnica (programação) nem temas polarizadores
+  (política) nesta marca — isso quebra a proposta de valor do curso.
+- A formação em TI de João Marcelo não é o cartão de visitas do site; ele se
+  apresenta como curador/organizador do método.
+- Não usar seções de depoimentos nem "exemplos fictícios" enquanto não houver
+  relatos reais: use "Para quem é este curso" e "O que você vai dominar".
+- Não prometer "equipe de especialistas": assumir quem conduz o curso.
 
 ### Banco de dados
 - O banco é **Postgres (Supabase)**. `DB_CLIENT=pg`.

@@ -236,7 +236,7 @@ test('HTTP /api/v1/subscriptions/plans expõe planos, 20 aulas iniciais e 5 bôn
     assert.equal(body.success, true);
     assert.equal(body.data.catalog.initialLessonsCount, 21);
     assert.equal(body.data.catalog.bonusModulesCount, 5);
-    assert.equal(body.data.catalog.bonusInstructor.name, 'Victor');
+    assert.equal(body.data.catalog.bonusInstructor.name, 'João Marcelo');
     // 4 planos mensais (trial + 3 níveis) + 3 planos de período (cobrança única).
     assert.equal(body.data.plans.length, 7);
 

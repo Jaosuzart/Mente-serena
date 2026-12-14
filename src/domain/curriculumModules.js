@@ -55,7 +55,7 @@ const CURRICULUM_MODULES = [
             id: 2,
             order: '02',
             title: 'Módulo 2 — O Corpo em Harmonia e Fisiologia da Calma',
-            instructorId: 'victor',
+            instructorId: 'joao-marcelo',
             releaseStatus: 'imediato',
             releaseLabel: 'Liberação imediata',
             isBonus: false,
@@ -99,7 +99,7 @@ const CURRICULUM_MODULES = [
             id: 3,
             order: '03',
             title: 'Módulo 3 — Autoliderança, Limites e Relações Saudáveis',
-            instructorId: 'victor',
+            instructorId: 'joao-marcelo',
             releaseStatus: 'imediato',
             releaseLabel: 'Liberação imediata',
             isBonus: false,
@@ -239,7 +239,7 @@ const CURRICULUM_MODULES = [
             id: 6,
             order: 'Bônus 01',
             title: 'Módulo Bônus 1 — Acolhimento Emocional e Base Afetiva nos Relacionamentos',
-            instructorId: 'victor',
+            instructorId: 'joao-marcelo',
             releaseStatus: 'agendado',
             releaseLabel: 'Bônus · Agendado (ou Adiantamento)',
             isBonus: true,
@@ -285,7 +285,7 @@ const CURRICULUM_MODULES = [
             id: 7,
             order: 'Bônus 02',
             title: 'Módulo Bônus 2 — Comunicação Afetiva, Diálogo Maduro e Escuta Empática',
-            instructorId: 'victor',
+            instructorId: 'joao-marcelo',
             releaseStatus: 'agendado',
             releaseLabel: 'Bônus · Agendado (ou Adiantamento)',
             isBonus: true,
@@ -331,7 +331,7 @@ const CURRICULUM_MODULES = [
             id: 8,
             order: 'Bônus 03',
             title: 'Módulo Bônus 3 — Gestão de Crises, Ciúmes e Reconstrução da Confiança',
-            instructorId: 'victor',
+            instructorId: 'joao-marcelo',
             releaseStatus: 'agendado',
             releaseLabel: 'Bônus · Agendado (ou Adiantamento)',
             isBonus: true,
@@ -377,7 +377,7 @@ const CURRICULUM_MODULES = [
             id: 9,
             order: 'Bônus 04',
             title: 'Módulo Bônus 4 — Limites Saudáveis, Autonomia e Parceria Sem Dependência',
-            instructorId: 'victor',
+            instructorId: 'joao-marcelo',
             releaseStatus: 'agendado',
             releaseLabel: 'Bônus · Agendado (ou Adiantamento)',
             isBonus: true,
@@ -423,7 +423,7 @@ const CURRICULUM_MODULES = [
             id: 10,
             order: 'Bônus 05',
             title: 'Módulo Bônus 5 — Propósito a Dois, Acordos Conscientes e Longevidade Afetiva',
-            instructorId: 'victor',
+            instructorId: 'joao-marcelo',
             releaseStatus: 'agendado',
             releaseLabel: 'Bônus · Agendado (ou Adiantamento)',
             isBonus: true,
@@ -459,7 +459,7 @@ const CURRICULUM_MODULES = [
                     id: 'm10a4',
                     title: 'Plano pessoal de maturidade afetiva e próximos passos',
                     duration: '18 min',
-                    desc: 'Síntese prática de toda a jornada com Victor para aplicar no namoro, casamento ou novos vínculos.',
+                    desc: 'Síntese prática de toda a jornada para aplicar no namoro, casamento ou novos vínculos.',
                     releaseStatus: 'agendado',
                     releaseLabel: 'Bônus (Agendado / Adiantamento)'
                 }
@@ -468,16 +468,6 @@ const CURRICULUM_MODULES = [
     ];
 
 const UPCOMING_COURSES = [
-        {
-            id: 'politica-e-feminismo',
-            slug: 'politica-e-feminismo',
-            title: 'Curso de Política e Feminismo',
-            instructorId: 'joao-marcelo',
-            status: 'em_breve',
-            statusLabel: 'Será ministrado em breve',
-            planRequirement: 'Incluso no Plano Avançado (Pro)',
-            desc: 'Análise histórica, filosofia social, autonomia feminina, políticas públicas e construção de diálogo crítico e respeitoso na sociedade contemporânea.'
-        },
         {
             id: 'clube-leitura-filosofos',
             slug: 'clube-leitura-filosofos',
@@ -499,14 +489,14 @@ const UPCOMING_COURSES = [
             desc: 'Guia prático de convivência, comunicação respeitosa, etiqueta digital e sustentabilidade emocional para o cotidiano.'
         },
         {
-            id: 'programacao-avancada',
-            slug: 'programacao-avancada',
-            title: 'Curso de Programação Avançada',
+            id: 'encontros-comunicacao',
+            slug: 'encontros-comunicacao',
+            title: 'Encontros Temáticos de Comunicação e Relacionamento',
             instructorId: 'joao-marcelo',
             status: 'em_breve',
             statusLabel: 'Será ministrado em breve',
             planRequirement: 'Incluso no Plano Avançado (Pro)',
-            desc: 'Arquitetura de software, APIs seguras, boas práticas de desenvolvimento e projetos práticos guiados.'
+            desc: 'Sessões práticas sobre conversas difíceis, reparação de conflitos, escuta ativa e acordos saudáveis em relações pessoais e profissionais.'
         }
     ];
 

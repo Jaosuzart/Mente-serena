@@ -40,8 +40,8 @@ function getCatalogSummary() {
         bonusModulesCount: bonusModules.length,
         bonusLessonsCount: bonusModules.reduce((acc, mod) => acc + mod.lessons.length, 0),
         totalLessonsCount: CURRICULUM_MODULES.reduce((acc, mod) => acc + mod.lessons.length, 0),
-        // Instrutor dos módulos bônus: Victor (equipe atual tem 2 instrutores).
-        bonusInstructor: getInstructorById('victor') || null,
+        // Instrutor dos módulos bônus: João Marcelo (equipe atual tem 1 instrutor).
+        bonusInstructor: getInstructorById('joao-marcelo') || null,
         upcomingCourses: UPCOMING_COURSES.map(course => ({
             ...course,
             instructorName: getInstructorById(course.instructorId)?.name || 'Equipe Mente Serena'

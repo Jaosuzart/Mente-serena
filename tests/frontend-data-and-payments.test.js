@@ -17,13 +17,13 @@ after(async () => {
     await pool.end();
 });
 
-test('Instructors registry: equipe tem exatamente João Marcelo e Victor, com metadados completos', () => {
+test('Instructors registry: equipe tem exatamente João Marcelo, com metadados completos', () => {
     const { INSTRUCTORS, getInstructorInitials, getInstructorById } = instructorsModule;
     assert.ok(Array.isArray(INSTRUCTORS));
 
-    // Regra do projeto: apenas 2 instrutores.
-    assert.equal(INSTRUCTORS.length, 2);
-    assert.deepEqual(INSTRUCTORS.map(i => i.id).sort(), ['joao-marcelo', 'victor']);
+    // Regra do projeto: apenas 1 instrutor.
+    assert.equal(INSTRUCTORS.length, 1);
+    assert.deepEqual(INSTRUCTORS.map(i => i.id), ['joao-marcelo']);
 
     for (const instructor of INSTRUCTORS) {
         assert.ok(instructor.id && instructor.name && instructor.role && instructor.bio);
@@ -32,22 +32,17 @@ test('Instructors registry: equipe tem exatamente João Marcelo e Victor, com me
         assert.equal(/alan\s+suzart/i.test(`${instructor.name} ${instructor.bio} ${instructor.avatarUrl}`), false);
     }
 
-    const victor = getInstructorById('victor');
-    assert.ok(victor);
-    assert.equal(victor.name, 'Victor');
-    // Currículo do Victor: programação (C#, MySQL, SQL Server) + relacionamentos.
-    assert.match(victor.bio, /C#/);
-    assert.match(victor.bio, /MySQL/);
-    assert.match(victor.bio, /SQL Server/);
-    assert.match(victor.role, /Programação/i);
+    // O curso não é sobre programação: a bio não deve vender formação técnica.
+    const joao = getInstructorById('joao-marcelo');
+    assert.ok(joao);
+    assert.equal(joao.name, 'João Marcelo');
 
     // Instrutores removidos não podem voltar por engano.
-    for (const removido of ['marcia-mariz', 'tia-marcia', 'luan-castro', 'nilton-lima-filho', 'eliseu']) {
+    for (const removido of ['victor', 'marcia-mariz', 'tia-marcia', 'luan-castro', 'nilton-lima-filho', 'eliseu']) {
         assert.equal(getInstructorById(removido), undefined, `${removido} deveria ter sido removido`);
     }
 
     assert.equal(getInstructorInitials('João Marcelo'), 'JM');
-    assert.equal(getInstructorInitials('Victor'), 'VI');
     assert.equal(getInstructorInitials(''), 'MS');
     assert.equal(getInstructorById('joao-marcelo')?.name, 'João Marcelo');
 });
@@ -70,7 +65,7 @@ test('Curriculum registry: 5 módulos iniciais (20 aulas imediatas) + 5 módulos
 
     for (const mod of lastFiveBonusModules) {
         assert.equal(mod.isBonus, true);
-        assert.equal(mod.instructorId, 'victor');
+        assert.equal(mod.instructorId, 'joao-marcelo');
         assert.equal(mod.releaseStatus, 'agendado');
         assert.equal(mod.lessons.length, 4);
     }
