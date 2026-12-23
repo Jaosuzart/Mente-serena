@@ -6,6 +6,10 @@
 > Chaves técnicas (`menteSerena` no localStorage, `window.MenteSerenaInstructors`,
 > classes CSS `*-ms`) **continuam com o nome antigo de propósito**: mudá-las
 > quebraria login, progresso do aluno e estilos.
+>
+> **Redirecionamento de domínio (opcional):** `CANONICAL_HOST` + `CANONICAL_REDIRECT=true`
+> em `src/app.js` fazem o domínio antigo responder 301 para o novo. Sem essas
+> variáveis o comportamento é o de hoje — nada muda.
 
 Arquivo de memória entre sessões. Leia antes de alterar código.
 

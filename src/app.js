@@ -99,6 +99,25 @@ app.use((req, res, next) => {
 
 const normalizeOrigin = (value) => (typeof value === 'string' ? value.trim().replace(/\/+$/, '') : '');
 
+// Redirecionamento de domínio (opcional).
+// Se um dia a marca migrar para outro domínio, basta definir
+// CANONICAL_HOST (ex.: presencamagnetica.com.br) e CANONICAL_REDIRECT=true.
+// O domínio antigo passa a responder 301 para o novo, sem quebrar link
+// compartilhado. Sem essas variáveis, nada muda.
+const canonicalHost = (process.env.CANONICAL_HOST || '').trim().toLowerCase();
+const canonicalRedirect = String(process.env.CANONICAL_REDIRECT || '').toLowerCase() === 'true';
+if (canonicalHost && canonicalRedirect) {
+    app.use((req, res, next) => {
+        const host = (req.headers.host || '').toLowerCase();
+        if (host && host !== canonicalHost && host !== `www.${canonicalHost}`) {
+            const destino = `https://${canonicalHost}${req.originalUrl || '/'}`;
+            // 301: permanente. Preserva o caminho e a query (links de checkout).
+            return res.redirect(301, destino);
+        }
+        return next();
+    });
+}
+
 const configuredOrigins = [
     process.env.FRONTEND_URL,
     process.env.CORS_ORIGIN,
