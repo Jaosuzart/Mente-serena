@@ -120,6 +120,33 @@ npm run lint     # html-validate + stylelint
 - `npm test` usa `node --test "tests/*.test.js"`. A forma antiga
   (`node --test tests`) quebra no Node 24 porque a pasta não vira suíte.
 
+## Segurança (auditoria de 2027)
+
+Corrigido:
+- **Path traversal**: `express.static` já bloqueava (`....//`, `%2e%2e%2f`),
+  mas `src/app.js` agora tem um middleware próprio que devolve 400 — defesa
+  em profundidade. Testado com 9 variantes, todas barradas.
+- **Arquivos internos**: `all_html.json`, `index.json`, `whatsapp.html`,
+  `settings.json` e `package*.json` devolvem 404 (não são mais públicos).
+- **Webhook**: rate limit de 120/min em `/webhook` e `/ipn`; `ALLOW_IPN`
+  passou a ter default `false` (fail-closed — o MP manda `x-signature`).
+- **`POST /api/v1/subscriptions/verify`** exige o `email` do pedido e
+  compara com o e-mail da assinatura; divergência → 404 sem revelar nada.
+- **`errorHandler`** só devolve `err.message` para `AppError`; erro de
+  biblioteca vira texto genérico em produção.
+- **`auth_info_baileys`** agora fica relativo a `__dirname`, não ao `cwd`.
+- **`progress`**: `modulo_id` e `aula_id` são validados contra
+  `CURRICULUM_MODULES` (antes aceitava qualquer número).
+
+Débito aceito (não fazer agora):
+- **CSP com `'unsafe-inline'`** — o site usa `onclick=` e scripts inline.
+  Tirar sem refatorar quebra todos os botões, inclusive o de pagamento.
+- **Zod** — a validação manual (`validateInput.js`) dá conta; migrar é
+  refactor grande para ganho pequeno.
+- **`throw new Error` em `subscriptionService.js`** (23 ocorrências) — são
+  erros de negócio com mensagem boa para o usuário, mas viram 400 genérico.
+  Não é falha; o `errorHandler` já blinda o vazamento.
+
 ## Débito técnico conhecido
 
 - `tests/frontend-data-and-payments.test.js` — os 79 testes passam desde

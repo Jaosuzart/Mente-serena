@@ -10,10 +10,16 @@ const assert = require('node:assert/strict');
 const CupomModel = require('../src/models/CupomModel');
 const { normalizarCodigo } = CupomModel;
 
+// Usa data LOCAL (não toISOString, que é UTC): `podeSerUsado` monta a data em
+// horário local, então à noite no Brasil (UTC-3) o ISO cairia no dia seguinte
+// e o teste de "cupom vencido" passaria por engano.
 function dataDaquiADias(dias) {
     const data = new Date();
     data.setDate(data.getDate() + dias);
-    return data.toISOString().slice(0, 10);
+    const ano = data.getFullYear();
+    const mes = String(data.getMonth() + 1).padStart(2, '0');
+    const dia = String(data.getDate()).padStart(2, '0');
+    return `${ano}-${mes}-${dia}`;
 }
 
 test('normalizarCodigo aceita variações de escrita', () => {

@@ -3,7 +3,16 @@ const router = express.Router();
 const ResponseHelper = require('../helpers/response.helper');
 const { AppError } = require('../errors/AppError');
 const { authenticateToken } = require('../middlewares/rbac.middleware');
+const { CURRICULUM_MODULES } = require('../domain/curriculumModules');
 const db = require('../config/database');
+
+const MODULOS_VALIDOS = new Map(CURRICULUM_MODULES.map(m => [Number(m.id), m]));
+
+function aulaPertenceAoModulo(aulaId, moduloId) {
+    const modulo = MODULOS_VALIDOS.get(Number(moduloId));
+    if (!modulo || !Array.isArray(modulo.lessons)) return false;
+    return modulo.lessons.some(lesson => String(lesson.id) === String(aulaId));
+}
 
 /**
  * Progresso do aluno por aula.
@@ -46,6 +55,13 @@ router.post('/', async (req, res, next) => {
             throw AppError.unprocessable(
                 'Informe a aula e o módulo.',
                 { code: 'PROGRESS_FIELDS_REQUIRED' }
+            );
+        }
+
+        if (!aulaPertenceAoModulo(aulaId, moduloId)) {
+            throw AppError.unprocessable(
+                'Aula ou módulo inválido.',
+                { code: 'PROGRESS_INVALID_LESSON' }
             );
         }
 

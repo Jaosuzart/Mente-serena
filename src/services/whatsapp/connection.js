@@ -3,7 +3,9 @@ const pino = require('pino');
 const path = require('path');
 
 async function createConnection() {
-    const authPath = path.join(process.cwd(), 'auth_info_baileys');
+    // Caminho relativo ao projeto, não ao diretório de onde o processo foi
+    // iniciado — evita que a pasta de credenciais caia em outro lugar.
+    const authPath = path.join(__dirname, '..', '..', '..', 'auth_info_baileys');
     const { state, saveCreds } = await useMultiFileAuthState(authPath);
 
     const sock = makeWASocket({

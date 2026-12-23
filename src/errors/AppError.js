@@ -81,10 +81,17 @@ function errorHandler(err, req, res, _next) {
         console.warn('[WARN]', err?.message, logPayload);
     }
 
+    // Só mensagens de AppError são seguras para o cliente: são escritas para o
+    // usuário final. Erros de biblioteca/banco podem conter host, credencial ou
+    // SQL — nesses casos devolvemos um texto genérico.
+    const mensagemSegura = err?.name === 'AppError'
+        ? err.message
+        : (isProduction ? 'Não foi possível concluir a operação.' : (err?.message || 'Erro interno do servidor.'));
+
     const body = {
         success: false,
-        error: err?.message || 'Erro interno do servidor.',
-        message: err?.message || 'Erro interno do servidor.'
+        error: mensagemSegura || 'Erro interno do servidor.',
+        message: mensagemSegura || 'Erro interno do servidor.'
     };
 
     if (err?.code && typeof err.code === 'string' && /^[A-Z0-9_]+$/.test(err.code)) {
