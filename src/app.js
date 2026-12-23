@@ -47,6 +47,7 @@ app.use(helmet({
             ],
             objectSrc: ["'none'"],
             baseUri: ["'self'"],
+            frameAncestors: ["'self'"],
             formAction: ["'self'", 'https://www.mercadopago.com.br']
         }
     },
@@ -57,6 +58,44 @@ app.use(helmet({
     },
     crossOriginEmbedderPolicy: false
 }));
+
+// Defesa em profundidade contra path traversal.
+// O express.static já normaliza e bloqueia `../`, `....//`, `%2e%2e%2f` etc.
+// (conferido no send 0.19.2), mas adicionamos uma checagem própria antes de
+// qualquer rota dinâmica — se um dia alguém trocar o static por uma rota
+// manual, o bloqueio continua valendo.
+app.use((req, res, next) => {
+    const alvo = `${req.path || ''}${req.url ? '' : ''}`;
+    // Caminho bruto, ainda não decodificado pelo Express.
+    const bruto = req.originalUrl || '';
+    let decodificado = '';
+    try {
+        decodificado = decodeURIComponent(bruto);
+    } catch (_) {
+        return res.status(400).json({ success: false, error: 'Requisição inválida.' });
+    }
+
+    const suspeito = /(\.\.(\/|\\|$))|(%2e%2e)|(\/etc\/passwd)|(\bproc\/self\b)/i.test(decodificado)
+        || /(\.\.(\/|\\|$))/.test(alvo);
+
+    if (suspeito) {
+        logger.warn({ path: bruto, ip: req.ip }, 'Requisição com caminho suspeito bloqueada');
+        return res.status(400).json({ success: false, error: 'Requisição inválida.' });
+    }
+
+    return next();
+});
+
+// Arquivos de trabalho que não devem ser públicos.
+// (`all_html.json` e `index.json` são cópias geradas do HTML; `whatsapp.html`
+// é página interna.) Bloqueamos antes do express.static servir.
+const ARQUIVOS_NAO_PUBLICOS = /(^|\/)(all_html\.json|index\.json|whatsapp\.html|settings\.json|package(-lock)?\.json)$/i;
+app.use((req, res, next) => {
+    if (ARQUIVOS_NAO_PUBLICOS.test(req.path || '')) {
+        return res.status(404).json({ success: false, error: 'Rota não encontrada.' });
+    }
+    return next();
+});
 
 const normalizeOrigin = (value) => (typeof value === 'string' ? value.trim().replace(/\/+$/, '') : '');
 
@@ -110,6 +149,19 @@ const globalLimiter = rateLimit({
     )
 });
 app.use(globalLimiter);
+
+// Rate limit específico para o webhook. O global isenta essas rotas (o Mercado
+// Pago pode reenviar notificações), mas a rota precisa de um teto próprio:
+// cada chamada anônima gera uma consulta à API do Mercado Pago.
+const webhookLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    max: 120,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { success: false, error: 'Muitas notificações.' }
+});
+app.use('/webhook', webhookLimiter);
+app.use('/ipn', webhookLimiter);
 
 app.use(express.static(path.join(__dirname, 'frontend'), {
     maxAge: process.env.NODE_ENV === 'production' ? '1h' : 0,

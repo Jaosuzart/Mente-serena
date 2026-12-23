@@ -18,7 +18,11 @@ function verifyMercadoPagoWebhook(req, res, next) {
     const webhookSecret = process.env.MP_WEBHOOK_SECRET;
     const signatureHeader = req.headers['x-signature'];
     const isIpnRequest = Boolean(req.query?.topic || req.body?.topic) && !signatureHeader;
-    const allowIpn = String(process.env.ALLOW_IPN || 'true').toLowerCase() !== 'false';
+    // Fail-closed: IPN sem assinatura só é aceito se explicitamente liberado.
+    // Sem assinatura, a única prova de autenticidade é a consulta à API do MP
+    // feita pelo controller — mas isso gasta cota e aceita chamadas de qualquer
+    // IP. O Mercado Pago envia `x-signature` nas notificações atuais.
+    const allowIpn = String(process.env.ALLOW_IPN || 'false').toLowerCase() === 'true';
 
     // IPN clássico sem assinatura: liberamos a passagem, mas o controller
     // confirma o pagamento diretamente na API do Mercado Pago.

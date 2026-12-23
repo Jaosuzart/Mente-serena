@@ -235,6 +235,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (data.order_id) {
                     sessionStorage.setItem('ms_order_id', data.order_id);
                     try {
+                        sessionStorage.setItem('ms_order_email', email.toLowerCase());
                         localStorage.setItem('ms_last_order_id', data.order_id);
                         localStorage.setItem('ms_subscriber_email', email.toLowerCase());
                     } catch (_) { }

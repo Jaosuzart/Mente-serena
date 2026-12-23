@@ -63,8 +63,17 @@ class SubscriptionController {
     static async verifyWithMercadoPago(req, res) {
         try {
             const { order_id, preapproval_id, payment_id, advance_order_id } = req.body || {};
+            const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
             if (!order_id && !preapproval_id && !payment_id && !advance_order_id) {
                 return ResponseHelper.error(res, 'Informe order_id, preapproval_id ou payment_id.', 422);
+            }
+
+            // A rota é pública (o retorno do checkout acontece antes do login).
+            // Sem isso, qualquer pessoa com um order_id adivinhado ou vazado
+            // conseguiria ler o status, o plano e o e-mail de outro pagante.
+            // Exigimos o e-mail do pedido quando o identificador é um order_id.
+            if (order_id && !email) {
+                return ResponseHelper.error(res, 'Informe o e-mail usado na compra.', 422);
             }
 
             if (advance_order_id) {
@@ -79,6 +88,17 @@ class SubscriptionController {
                 preapprovalId: preapproval_id,
                 paymentId: payment_id
             });
+
+            if (email && result?.found && result.subscription) {
+                const subEmail = typeof result.subscription.email === 'string'
+                    ? result.subscription.email.trim().toLowerCase()
+                    : '';
+                if (subEmail && subEmail !== email) {
+                    // Não revela se o pedido existe: responde igual a "não encontrado".
+                    return ResponseHelper.error(res, 'Pedido não encontrado.', 404);
+                }
+            }
+
             return ResponseHelper.success(res, sanitizePublicSubscriptionPayload(req, result));
         } catch (error) {
             return ResponseHelper.error(res, error.message, 400, error);

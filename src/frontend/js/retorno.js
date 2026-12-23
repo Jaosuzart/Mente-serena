@@ -42,11 +42,21 @@
             stored = null;
         }
 
+        let email = params.get('email') || null;
+        if (!email) {
+            try {
+                email = sessionStorage.getItem('ms_order_email') || null;
+            } catch {
+                email = null;
+            }
+        }
+
         return {
             orderId: params.get('external_reference') || params.get('order_id') || stored || null,
             preapprovalId: params.get('preapproval_id') || null,
             paymentId: params.get('payment_id') || params.get('collection_id') || null,
             advanceOrderId: params.get('advance_order_id') || null,
+            email: email || null,
             status: params.get('status') || params.get('collection_status') || null
         };
     }
@@ -109,7 +119,8 @@
                 order_id: ctx.orderId || undefined,
                 preapproval_id: ctx.preapprovalId || undefined,
                 payment_id: ctx.paymentId || undefined,
-                advance_order_id: ctx.advanceOrderId || undefined
+                advance_order_id: ctx.advanceOrderId || undefined,
+                email: ctx.email || undefined
             });
 
             const payload = data?.data;

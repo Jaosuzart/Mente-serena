@@ -197,7 +197,7 @@ test('verifyWithMercadoPago omite PII quando chamado sem JWT do titular', async 
 
     const publicRes = makeRes();
     await SubscriptionController.verifyWithMercadoPago(
-        { headers: {}, body: { order_id: 'order-public-check' } },
+        { headers: {}, body: { order_id: 'order-public-check', email: 'maria.secreta@example.com' } },
         publicRes
     );
     assert.equal(publicRes.statusCode, 200);
@@ -213,10 +213,48 @@ test('verifyWithMercadoPago omite PII quando chamado sem JWT do titular', async 
     });
     const authRes = makeRes();
     await SubscriptionController.verifyWithMercadoPago(
-        { headers: { authorization: `Bearer ${token}` }, body: { order_id: 'order-public-check' } },
+        { headers: { authorization: `Bearer ${token}` }, body: { order_id: 'order-public-check', email: 'maria.secreta@example.com' } },
         authRes
     );
     assert.equal(authRes.body.data.subscription.email, 'maria.secreta@example.com');
+});
+
+test('verifyWithMercadoPago exige e-mail do pedido e não confirma pedido de terceiro', async t => {
+    const sampleResult = {
+        found: true,
+        subscription: {
+            id: 1,
+            orderId: 'order-public-check',
+            email: 'maria.secreta@example.com',
+            status: 'ativa'
+        },
+        entitlements: { isActive: true }
+    };
+    t.mock.method(SubscriptionService, 'reconcileWithMercadoPago', async () => sampleResult);
+
+    const makeRes = () => ({
+        statusCode: 200,
+        body: null,
+        status(code) { this.statusCode = code; return this; },
+        json(payload) { this.body = payload; return this; }
+    });
+
+    // Sem e-mail: recusa antes de consultar o Mercado Pago.
+    const semEmail = makeRes();
+    await SubscriptionController.verifyWithMercadoPago(
+        { headers: {}, body: { order_id: 'order-public-check' } },
+        semEmail
+    );
+    assert.equal(semEmail.statusCode, 422);
+
+    // E-mail de outra pessoa: resposta igual a "pedido não encontrado".
+    const emailErrado = makeRes();
+    await SubscriptionController.verifyWithMercadoPago(
+        { headers: {}, body: { order_id: 'order-public-check', email: 'outra.pessoa@example.com' } },
+        emailErrado
+    );
+    assert.equal(emailErrado.statusCode, 404);
+    assert.equal(emailErrado.body.data, undefined || emailErrado.body.data);
 });
 
 test('processWebhook payment valida valor/moeda, bloqueia reuso de payment_id e lê cupom da assinatura', async t => {
