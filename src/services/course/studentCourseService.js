@@ -53,7 +53,7 @@ class StudentCourseService {
             id: 'mente-serena',
             slug: 'mente-serena',
             titulo: 'Presença Magnética',
-            descricao: 'Curso de inteligência emocional, pausa consciente e relações saudáveis.',
+            descricao: 'Curso de presença, atração e relações: comunicação, leitura social e conversas difíceis.',
             categoria: 'Relacionamentos e Inteligência Emocional',
             total_modulos: CatalogService.getStats().modules,
             total_aulas: CatalogService.getStats().lessons,

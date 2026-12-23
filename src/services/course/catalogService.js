@@ -44,7 +44,7 @@ class CatalogService {
         return {
             slug: 'mente-serena',
             titulo: 'Presença Magnética',
-            descricao: 'Curso de inteligência emocional, pausa consciente e relações saudáveis.',
+            descricao: 'Curso de presença, atração e relações: comunicação, leitura social e conversas difíceis.',
             stats: this.getStats(),
             instructors: this.getInstructors(),
             modules: this.getModules(),
