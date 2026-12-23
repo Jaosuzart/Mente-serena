@@ -52,7 +52,7 @@ class StudentCourseService {
         const catalogCourses = [{
             id: 'mente-serena',
             slug: 'mente-serena',
-            titulo: 'Mente Serena',
+            titulo: 'Presença Magnética',
             descricao: 'Curso de inteligência emocional, pausa consciente e relações saudáveis.',
             categoria: 'Relacionamentos e Inteligência Emocional',
             total_modulos: CatalogService.getStats().modules,
@@ -185,7 +185,7 @@ class StudentCourseService {
                 isBonus: module.isBonus,
                 releaseLabel: module.releaseLabel,
                 planRequirement: module.planRequirement,
-                instrutor: { id: module.instructor?.id || null, nome: module.instructor?.name || 'Equipe Mente Serena' },
+                instrutor: { id: module.instructor?.id || null, nome: module.instructor?.name || 'Equipe Presença Magnética' },
                 aulas: module.lessons.map(lesson => ({
                     id: lesson.id,
                     titulo: lesson.title,

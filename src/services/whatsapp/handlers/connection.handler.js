@@ -14,7 +14,7 @@ function handleConnectionUpdate(update, reconnectCallback, setStateCallback) {
         qrcode.generate(qr, { small: true });
 
         const whatsappNumber = process.env.WHATSAPP_NUMBER || '';
-        const welcomeMsg = process.env.WHATSAPP_WELCOME_MSG || 'ol\u00e1, seja bem-vindo ao curso mente serena';
+        const welcomeMsg = process.env.WHATSAPP_WELCOME_MSG || 'olá, seja bem-vindo ao curso Presença Magnética';
         if (whatsappNumber) {
             const whatsappApiUrl = `https://api.whatsapp.com/send?phone=${whatsappNumber}&text=${encodeURIComponent(welcomeMsg)}`;
             console.log('\n[WHATSAPP] \ud83d\udd17 Ou acesse a API externa abaixo (Segunda Op\u00e7\u00e3o - mensagem de boas-vindas):');

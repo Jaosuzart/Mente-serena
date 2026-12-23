@@ -150,7 +150,7 @@
 
             const meta = document.createElement('span');
             meta.className = 'aulas-module__meta';
-            const instructorName = module.instrutor?.nome || module.instructor?.name || 'Equipe Mente Serena';
+            const instructorName = module.instrutor?.nome || module.instructor?.name || 'Equipe Presença Magnética';
             const total = module.lessons.length;
             const done = module.lessons.filter(l => completedLessonIds.has(l.id || l.titulo)).length;
             meta.textContent = `${instructorName} · ${done}/${total} concluídas${unlocked ? '' : ' · bloqueado'}`;
@@ -267,7 +267,7 @@
         // Instrutor
         const instructorBox = document.getElementById('lesson-instructor-meta');
         if (instructorBox) {
-            const instructor = lesson.instructor || { nome: 'Equipe Mente Serena', papel: '' };
+            const instructor = lesson.instructor || { nome: 'Equipe Presença Magnética', papel: '' };
             instructorBox.replaceChildren();
 
             const avatar = document.createElement('span');
@@ -277,7 +277,7 @@
 
             const text = document.createElement('span');
             const name = document.createElement('strong');
-            name.textContent = instructor.nome || instructor.name || 'Equipe Mente Serena';
+            name.textContent = instructor.nome || instructor.name || 'Equipe Presença Magnética';
             const role = document.createElement('small');
             role.textContent = instructor.papel || instructor.role || '';
             text.appendChild(name);

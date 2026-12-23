@@ -44,7 +44,7 @@ function getCatalogSummary() {
         bonusInstructor: getInstructorById('joao-marcelo') || null,
         upcomingCourses: UPCOMING_COURSES.map(course => ({
             ...course,
-            instructorName: getInstructorById(course.instructorId)?.name || 'Equipe Mente Serena'
+            instructorName: getInstructorById(course.instructorId)?.name || 'Equipe Presença Magnética'
         }))
     };
 }
@@ -142,7 +142,7 @@ function computeEntitlements(subscription, advances = [], now = new Date()) {
             title: mod.title,
             isBonus: mod.isBonus,
             instructorId: mod.instructorId,
-            instructorName: instructor ? instructor.name : 'Equipe Mente Serena',
+            instructorName: instructor ? instructor.name : 'Equipe Presença Magnética',
             instructorRole: instructor ? instructor.role : '',
             lessonsCount: mod.lessons.length,
             scheduledDay: mod.scheduledDay || 0,

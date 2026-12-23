@@ -1,5 +1,5 @@
 /**
- * Cronograma centralizado e tipado (via JSDoc + curriculum.d.ts) do curso Mente Serena.
+ * Cronograma centralizado e tipado (via JSDoc + curriculum.d.ts) do curso Presença Magnética.
  *
  * COMO EDITAR OU ADICIONAR MÓDULOS E AULAS:
  * 1. Edite apenas o array `CURRICULUM_MODULES` abaixo — tanto a página inicial (`index.html`)

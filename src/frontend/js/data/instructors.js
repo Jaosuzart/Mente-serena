@@ -1,5 +1,5 @@
 /**
- * Fonte centralizada e tipada (via JSDoc + instructors.d.ts) dos instrutores do Mente Serena.
+ * Fonte centralizada e tipada (via JSDoc + instructors.d.ts) dos instrutores do Presença Magnética.
  *
  * COMO ADICIONAR OU EDITAR INSTRUTORES:
  * 1. Edite apenas o array `INSTRUCTORS` abaixo — nenhum componente HTML ou JS visual precisa ser alterado.
@@ -48,7 +48,7 @@
     'use strict';
 
     /**
-     * Equipe do Mente Serena: APENAS 1 instrutor (João Marcelo).
+     * Equipe do Presença Magnética: APENAS 1 instrutor (João Marcelo).
      * Esta lista precisa ficar idêntica a `src/domain/instructors.js` (backend),
      * que é a fonte de verdade usada pela API.
      * @type {Instructor[]}
@@ -58,9 +58,9 @@
             id: 'joao-marcelo',
             name: 'João Marcelo',
             role: 'Coordenação e Inteligência Emocional',
-            bio: 'Organizador e curador do Mente Serena. Conduz os conteúdos sobre autoconhecimento, leitura social, pausa consciente, comunicação não-violenta e relações interpessoais.',
+            bio: 'Organizador e curador do Presença Magnética. Conduz os conteúdos sobre autoconhecimento, leitura social, pausa consciente, comunicação não-violenta e relações interpessoais.',
             avatarUrl: 'assets/images/foto_de_joao.webp',
-            avatarAlt: 'Retrato de João Marcelo, coordenador e instrutor do Mente Serena',
+            avatarAlt: 'Retrato de João Marcelo, coordenador e instrutor do Presença Magnética',
             specialties: [
                 'Módulo 01 — Inteligência Emocional',
                 'Autoconhecimento',

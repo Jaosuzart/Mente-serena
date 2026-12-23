@@ -88,7 +88,7 @@ class CupomModel {
         // qualquer ajuste de desconto, validade ou limite feito no banco.
         const sementes = [
             ['BEMVINDO10', 10, 'novo_usuario', 'Desconto de boas-vindas para novos alunos', 1],
-            ['MENTE10', 10, 'geral', 'Cupom de indicação Mente Serena', 1]
+            ['MENTE10', 10, 'geral', 'Cupom de indicação Presença Magnética', 1]
         ];
 
         const validade = new Date();

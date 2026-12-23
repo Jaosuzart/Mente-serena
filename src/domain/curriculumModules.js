@@ -1,5 +1,5 @@
 /**
- * Currículo do curso Mente Serena — fonte única de verdade do BACKEND.
+ * Currículo do curso Presença Magnética — fonte única de verdade do BACKEND.
  * Gerado a partir do currículo oficial; edite manualmente quando necessário.
  *
  * Estrutura: ver JSDoc em src/domain/curriculum.js

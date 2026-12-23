@@ -54,7 +54,7 @@ async function criarCheckoutAvulso({
             pending: `${safeFrontendUrl}/pendente.html?order_id=${encodeURIComponent(orderId)}`
         },
         auto_return: 'approved',
-        statement_descriptor: 'MENTE SERENA'
+        statement_descriptor: 'PRESENCA MAGNETICA'
     };
 
     if (webhookUrl) body.notification_url = webhookUrl;

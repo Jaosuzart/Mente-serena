@@ -33,7 +33,7 @@ class CatalogService {
     static getUpcomingCourses() {
         return domain.UPCOMING_COURSES.map(course => ({
             ...course,
-            instructorName: domain.getInstructorById(course.instructorId)?.name || 'Equipe Mente Serena'
+            instructorName: domain.getInstructorById(course.instructorId)?.name || 'Equipe Presença Magnética'
         }));
     }
 
@@ -43,7 +43,7 @@ class CatalogService {
     static getPublicCatalog() {
         return {
             slug: 'mente-serena',
-            titulo: 'Mente Serena',
+            titulo: 'Presença Magnética',
             descricao: 'Curso de inteligência emocional, pausa consciente e relações saudáveis.',
             stats: this.getStats(),
             instructors: this.getInstructors(),

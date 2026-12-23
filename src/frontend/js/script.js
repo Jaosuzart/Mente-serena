@@ -177,7 +177,7 @@
 
         curriculum.CURRICULUM_MODULES.forEach((mod, modIndex) => {
             const instructor = instructors?.getInstructorById(mod.instructorId);
-            const instructorName = instructor ? instructor.name : 'Equipe Mente Serena';
+            const instructorName = instructor ? instructor.name : 'Equipe Presença Magnética';
             const isExpanded = modIndex === 0;
             const triggerId = `module-trigger-${mod.id}`;
             const panelId = `module-panel-${mod.id}`;
@@ -351,7 +351,7 @@
 
             const meta = document.createElement('p');
             meta.className = 'upcoming-course-card__meta';
-            meta.textContent = `Docente: ${instructor ? instructor.name : 'Equipe Mente Serena'} · ${course.planRequirement}`;
+            meta.textContent = `Docente: ${instructor ? instructor.name : 'Equipe Presença Magnética'} · ${course.planRequirement}`;
 
             const desc = document.createElement('p');
             desc.className = 'upcoming-course-card__desc';

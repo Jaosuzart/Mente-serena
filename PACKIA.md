@@ -1,4 +1,11 @@
-# PACKIA.md — regras e decisões do projeto Mente Serena
+# PACKIA.md — regras e decisões do projeto Presença Magnética
+
+> **Marca:** o site passou a se chamar **Presença Magnética** (antes "Mente Serena").
+> O **domínio `menteserena.life` foi mantido** — não troque URLs, `FRONTEND_URL`,
+> `MP_WEBHOOK_URL` nem o `statement_descriptor` além do que já está configurado.
+> Chaves técnicas (`menteSerena` no localStorage, `window.MenteSerenaInstructors`,
+> classes CSS `*-ms`) **continuam com o nome antigo de propósito**: mudá-las
+> quebraria login, progresso do aluno e estilos.
 
 Arquivo de memória entre sessões. Leia antes de alterar código.
 
@@ -15,7 +22,7 @@ Arquivo de memória entre sessões. Leia antes de alterar código.
 - Todos os módulos (1 a 5 e os 5 bônus) → João Marcelo.
 
 ### Posicionamento do produto (definido em 2026)
-- O Mente Serena é **100% focado em desenvolvimento pessoal**: comunicação,
+- O Presença Magnética é **100% focado em presença, atração e relações**: comunicação,
   relações interpessoais, filosofia aplicada e inteligência emocional.
 - **Não** vender formação técnica (programação) nem temas polarizadores
   (política) nesta marca — isso quebra a proposta de valor do curso.
