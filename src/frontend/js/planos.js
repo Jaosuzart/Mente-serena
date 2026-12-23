@@ -90,7 +90,7 @@
             },
             {
                 rotulo: 'Aulas iniciais',
-                valor: plano => `${Number(plano.initialLessonsCount) || 20} aulas imediatas (Módulos 01 a 05)`
+                valor: plano => `${Number(plano.initialLessonsCount) || 21} aulas imediatas (Módulos 01 a 05)`
             },
             {
                 rotulo: 'Módulos bônus',

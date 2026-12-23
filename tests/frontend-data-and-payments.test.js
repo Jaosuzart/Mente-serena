@@ -47,7 +47,7 @@ test('Instructors registry: equipe tem exatamente João Marcelo, com metadados c
     assert.equal(getInstructorById('joao-marcelo')?.name, 'João Marcelo');
 });
 
-test('Curriculum registry: 5 módulos iniciais (20 aulas imediatas) + 5 módulos bônus (20 aulas bônus)', () => {
+test('Curriculum registry: 5 módulos iniciais (21 aulas imediatas) + 5 módulos bônus (20 aulas bônus)', () => {
     const { CURRICULUM_MODULES } = curriculumModule;
     const { getInstructorById } = instructorsModule;
 
@@ -61,7 +61,7 @@ test('Curriculum registry: 5 módulos iniciais (20 aulas imediatas) + 5 módulos
         assert.equal(mod.releaseStatus, 'imediato');
     }
     const initialLessonsCount = initialModules.reduce((acc, mod) => acc + mod.lessons.length, 0);
-    assert.equal(initialLessonsCount, 20);
+    assert.equal(initialLessonsCount, 21);
 
     for (const mod of lastFiveBonusModules) {
         assert.equal(mod.isBonus, true);
@@ -73,7 +73,18 @@ test('Curriculum registry: 5 módulos iniciais (20 aulas imediatas) + 5 módulos
     assert.equal(bonusLessonsCount, 20);
 
     const totalLessons = CURRICULUM_MODULES.reduce((acc, mod) => acc + mod.lessons.length, 0);
-    assert.equal(totalLessons, 40);
+    assert.equal(totalLessons, 41);
+
+    // O espelho do frontend e a fonte de verdade (domain) precisam ter
+    // exatamente as mesmas aulas. Foi essa divergência que fez o site
+    // anunciar "20 aulas iniciais" quando a API entregava 21 (a aula m4a4
+    // existia só no backend, e o módulo 4 aparecia com 3 aulas no site).
+    const domainModules = require('../src/domain/curriculumModules.js').CURRICULUM_MODULES;
+    assert.deepEqual(
+        CURRICULUM_MODULES.map(mod => mod.lessons.map(l => l.id)),
+        domainModules.map(mod => mod.lessons.map(l => l.id)),
+        'frontend/data/curriculum.js divergiu de domain/curriculumModules.js'
+    );
 
     for (const mod of CURRICULUM_MODULES) {
         assert.ok(getInstructorById(mod.instructorId), `Instrutor inválido no módulo ${mod.id}: ${mod.instructorId}`);

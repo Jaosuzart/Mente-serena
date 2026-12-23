@@ -221,6 +221,14 @@
                     desc: 'Integrando mente, corpo e propósito para uma vida serena e com significado.',
                     releaseStatus: 'imediato',
                     releaseLabel: 'Imediato'
+                },
+                {
+                    id: 'm4a4',
+                    title: 'Diálogo crítico: como discordar sem romper vínculos',
+                    duration: '17 min',
+                    desc: 'Ferramentas de escuta ativa e argumentação respeitosa para conversas difíceis sobre valores, política e sociedade.',
+                    releaseStatus: 'imediato',
+                    releaseLabel: 'Imediato'
                 }
             ]
         },
