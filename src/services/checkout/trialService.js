@@ -1,4 +1,4 @@
-const pool = require('../../config/database');
+const { abrirTransacao } = require('../../config/transaction');
 
 const FREE_SPOTS_LIMIT = Number.parseInt(process.env.FREE_SPOTS_LIMIT || '20', 10);
 
@@ -11,7 +11,7 @@ class TrialUnavailableError extends Error {
 }
 
 async function reserveTrial(email) {
-    const connection = await pool.getConnection();
+    const connection = await abrirTransacao();
 
     try {
         await connection.beginTransaction();
@@ -50,7 +50,7 @@ async function reserveTrial(email) {
     } catch (error) {
         await connection.rollback();
 
-        if (error?.code === 'ER_DUP_ENTRY') {
+        if (error?.code === 'ER_DUP_ENTRY' || error?.code === '23505') {
             throw new TrialUnavailableError(
                 'ALREADY_CLAIMED',
                 'Este e-mail já utilizou o teste grátis.'
@@ -63,7 +63,7 @@ async function reserveTrial(email) {
 }
 
 async function releaseTrial(email) {
-    const connection = await pool.getConnection();
+    const connection = await abrirTransacao();
 
     try {
         await connection.beginTransaction();

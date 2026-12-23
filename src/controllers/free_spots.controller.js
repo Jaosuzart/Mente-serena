@@ -1,5 +1,6 @@
-const pool =
-    require('../config/database');
+const {
+    abrirTransacao
+} = require('../config/transaction');
 
 const FREE_SPOTS_LIMIT =
     Number.parseInt(
@@ -12,7 +13,7 @@ const claimFreeSpot =
     async (req, res) => {
 
     const connection =
-        await pool.getConnection();
+        await abrirTransacao();
 
     try {
 
