@@ -117,7 +117,7 @@ after(async () => {
     await pool.end();
 });
 
-test('computeEntitlements: libera 20 aulas iniciais no Básico e todos os 5 bônus de relacionamentos no Pro', () => {
+test('computeEntitlements: libera 21 aulas iniciais no Básico e todos os 6 bônus de relacionamentos no Pro', () => {
     const basicEnt = computeEntitlements({
         plano: 'mensal1',
         status: 'ativa',
@@ -127,16 +127,16 @@ test('computeEntitlements: libera 20 aulas iniciais no Básico e todos os 5 bôn
     assert.equal(basicEnt.isActive, true);
     assert.equal(basicEnt.unlockedLessonsCount, 21);
     assert.deepEqual(basicEnt.unlockedModuleIds, [1, 2, 3, 4, 5]);
-    assert.deepEqual(basicEnt.lockedBonusModuleIds, [6, 7, 8, 9, 10]);
+    assert.deepEqual(basicEnt.lockedBonusModuleIds, [6, 7, 8, 9, 10, 11]);
 
     const proEnt = computeEntitlements({
         plano: 'mensal3',
         status: 'ativa',
         inicio_em: new Date(),
-        modulos_bonus_adiantados: [6, 7, 8, 9, 10]
+        modulos_bonus_adiantados: [6, 7, 8, 9, 10, 11]
     }, []);
-    assert.equal(proEnt.unlockedLessonsCount, 41);
-    assert.deepEqual(proEnt.unlockedModuleIds, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    assert.equal(proEnt.unlockedLessonsCount, 45);
+    assert.deepEqual(proEnt.unlockedModuleIds, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     assert.deepEqual(proEnt.lockedBonusModuleIds, []);
     assert.equal(proEnt.canAdvanceAnyBonus, false);
 });
@@ -221,8 +221,8 @@ test('SubscriptionService: ciclo completo de assinatura digital, ativação por 
     }, db);
 
     const afterAdvance = await SubscriptionService.getSubscriptionStatus({ orderId: subOrderId }, db);
-    assert.equal(afterAdvance.entitlements.unlockedLessonsCount, 41);
-    assert.deepEqual(afterAdvance.entitlements.unlockedModuleIds, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    assert.equal(afterAdvance.entitlements.unlockedLessonsCount, 45);
+    assert.deepEqual(afterAdvance.entitlements.unlockedModuleIds, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
 });
 
 test('HTTP /api/v1/subscriptions/plans expõe planos, 20 aulas iniciais e 5 bônus de relacionamentos', async () => {
@@ -235,7 +235,7 @@ test('HTTP /api/v1/subscriptions/plans expõe planos, 20 aulas iniciais e 5 bôn
     const body = await res.json();
     assert.equal(body.success, true);
     assert.equal(body.data.catalog.initialLessonsCount, 21);
-    assert.equal(body.data.catalog.bonusModulesCount, 5);
+    assert.equal(body.data.catalog.bonusModulesCount, 6);
     assert.equal(body.data.catalog.bonusInstructor.name, 'João Marcelo');
     // 4 planos mensais (trial + 3 níveis) + 3 planos de período (cobrança única).
     assert.equal(body.data.plans.length, 7);

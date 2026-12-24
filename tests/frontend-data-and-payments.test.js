@@ -47,14 +47,14 @@ test('Instructors registry: equipe tem exatamente João Marcelo, com metadados c
     assert.equal(getInstructorById('joao-marcelo')?.name, 'João Marcelo');
 });
 
-test('Curriculum registry: 5 módulos iniciais (21 aulas imediatas) + 5 módulos bônus (20 aulas bônus)', () => {
+test('Curriculum registry: 5 módulos iniciais (21 aulas imediatas) + 6 módulos bônus (24 aulas bônus)', () => {
     const { CURRICULUM_MODULES } = curriculumModule;
     const { getInstructorById } = instructorsModule;
 
-    assert.equal(CURRICULUM_MODULES.length, 10);
+    assert.equal(CURRICULUM_MODULES.length, 11);
 
     const initialModules = CURRICULUM_MODULES.slice(0, 5);
-    const lastFiveBonusModules = CURRICULUM_MODULES.slice(-5);
+    const lastSixBonusModules = CURRICULUM_MODULES.slice(-6);
 
     for (const mod of initialModules) {
         assert.equal(mod.isBonus, false);
@@ -63,17 +63,17 @@ test('Curriculum registry: 5 módulos iniciais (21 aulas imediatas) + 5 módulos
     const initialLessonsCount = initialModules.reduce((acc, mod) => acc + mod.lessons.length, 0);
     assert.equal(initialLessonsCount, 21);
 
-    for (const mod of lastFiveBonusModules) {
+    for (const mod of lastSixBonusModules) {
         assert.equal(mod.isBonus, true);
         assert.equal(mod.instructorId, 'joao-marcelo');
         assert.equal(mod.releaseStatus, 'agendado');
         assert.equal(mod.lessons.length, 4);
     }
-    const bonusLessonsCount = lastFiveBonusModules.reduce((acc, mod) => acc + mod.lessons.length, 0);
-    assert.equal(bonusLessonsCount, 20);
+    const bonusLessonsCount = lastSixBonusModules.reduce((acc, mod) => acc + mod.lessons.length, 0);
+    assert.equal(bonusLessonsCount, 24);
 
     const totalLessons = CURRICULUM_MODULES.reduce((acc, mod) => acc + mod.lessons.length, 0);
-    assert.equal(totalLessons, 41);
+    assert.equal(totalLessons, 45);
 
     // O espelho do frontend e a fonte de verdade (domain) precisam ter
     // exatamente as mesmas aulas. Foi essa divergência que fez o site

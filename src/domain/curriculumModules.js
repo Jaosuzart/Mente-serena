@@ -464,6 +464,52 @@ const CURRICULUM_MODULES = [
                     releaseLabel: 'Bônus (Agendado / Adiantamento)'
                 }
             ]
+        },
+        {
+            id: 11,
+            order: 'Bônus 06',
+            title: 'Módulo Bônus 6 — Chegar em Homens: Abordagem, Leitura e Convite',
+            instructorId: 'joao-marcelo',
+            releaseStatus: 'agendado',
+            releaseLabel: 'Bônus · Agendado (ou Adiantamento)',
+            isBonus: true,
+            planRequirement: 'Liberado no cronograma, Plano Avançado (Pro) ou Adiantamento',
+            scheduledDay: 42,
+            advancePrice: 10,
+            lessons: [
+                {
+                    id: 'm11a1',
+                    title: 'Como homens demonstram interesse: os sinais que quase ninguém lê',
+                    duration: '15 min',
+                    desc: 'Olhar que volta, corpo que se orienta para você, tempo de conversa e disposição para estar perto. Sinais de abertura — e os de recuo.',
+                    releaseStatus: 'agendado',
+                    releaseLabel: 'Bônus (Agendado / Adiantamento)'
+                },
+                {
+                    id: 'm11a2',
+                    title: 'Abrir conversa por interesse real, não por aparência',
+                    duration: '14 min',
+                    desc: 'Perguntar sobre algo que ele faz funciona melhor do que elogiar o corpo. Curiosidade é a abertura mais difícil de recusar.',
+                    releaseStatus: 'agendado',
+                    releaseLabel: 'Bônus (Agendado / Adiantamento)'
+                },
+                {
+                    id: 'm11a3',
+                    title: 'Elogio concreto, provocação leve e o ritmo da conversa',
+                    duration: '16 min',
+                    desc: 'Elogio específico vale mais que generalidade. Humor sem alvo, provocação afetuosa e o limite exato entre seduzir e constranger.',
+                    releaseStatus: 'agendado',
+                    releaseLabel: 'Bônus (Agendado / Adiantamento)'
+                },
+                {
+                    id: 'm11a4',
+                    title: 'O convite indireto e o recuo elegante',
+                    duration: '15 min',
+                    desc: 'Como convidar sem pressão ("vou à feira X, você iria?") e como sair bem quando não há química. Rejeição com classe sustenta reputação.',
+                    releaseStatus: 'agendado',
+                    releaseLabel: 'Bônus (Agendado / Adiantamento)'
+                }
+            ]
         }
     ];
 
