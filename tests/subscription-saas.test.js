@@ -117,7 +117,7 @@ after(async () => {
     await pool.end();
 });
 
-test('computeEntitlements: libera 21 aulas iniciais no Básico e todos os 6 bônus de relacionamentos no Pro', () => {
+test('computeEntitlements: libera 20 aulas iniciais no Básico e todos os 6 bônus de relacionamentos no Pro', () => {
     const basicEnt = computeEntitlements({
         plano: 'mensal1',
         status: 'ativa',
