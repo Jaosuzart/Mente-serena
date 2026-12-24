@@ -104,6 +104,10 @@
                         ? `${formatarPreco(valor)} por módulo`
                         : 'Não se aplica — já incluso';
                 }
+            },
+            {
+                rotulo: 'E-book do método',
+                valor: plano => (plano.id === 'mensal3' ? 'Incluído' : 'Não incluído')
             }
         ];
 
