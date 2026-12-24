@@ -537,6 +537,21 @@
   margin-block: .75rem 1.5rem;
 }
 
+.home-page .format-note {
+  margin-top: 1.5rem;
+  padding: .9rem 1.1rem;
+  border-left: 3px solid var(--color-accent, #b7791f);
+  border-radius: .5rem;
+  background: var(--color-surface-muted, rgb(183 121 31 / 8%));
+  font-size: .9rem;
+  line-height: 1.55;
+}
+
+.home-page .format-note strong {
+  display: block;
+  margin-bottom: .25rem;
+}
+
 .home-page .reflection-card {
   padding-left: 1.25rem;
   border-left: 2px solid var(--color-border);
