@@ -52,7 +52,7 @@ const PLANS = Object.freeze({
         title: 'Curso Presença Magnética - Avançado (Mensal)',
         productId: 'curso_mente_serena_mensal_3',
         initialLessonsCount: 21,
-        bonusModulesIncluded: Object.freeze([6, 7, 8, 9, 10]),
+        bonusModulesIncluded: Object.freeze([6, 7, 8, 9, 10, 11]),
         adiantamentoIncluso: true,
         scheduledBonusIntervalDays: 0,
         advanceSingleModulePrice: 0,
