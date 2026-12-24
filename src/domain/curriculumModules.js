@@ -203,7 +203,7 @@ const CURRICULUM_MODULES = [
                 },
                 {
                     id: 'm5a2',
-                    title: 'A arte da escuta: fazer ela se sentir ouvida de verdade',
+                    title: 'A arte da escuta: fazer a outra pessoa se sentir ouvida de verdade',
                     duration: '14 min',
                     desc: 'O elogio que funciona: detalhe, concreto e verdadeiro. Como elogiar presença e inteireza, não corpo e aparência.',
                     releaseStatus: 'imediato',
@@ -349,9 +349,9 @@ const CURRICULUM_MODULES = [
                 },
                 {
                     id: 'm8a2',
-                    title: 'Quando ela recua: como agir sem pressão nem joguinhos',
+                    title: 'Quando a pessoa recua: como agir sem pressão nem joguinhos',
                     duration: '15 min',
-                    desc: 'A pausa dela não é convite para insistir. O que fazer com o silêncio e com o recuo sem perder a compostura.',
+                    desc: 'A pausa da outra pessoa não é convite para insistir. O que fazer com o silêncio e com o recuo sem perder a compostura.',
                     releaseStatus: 'agendado',
                     releaseLabel: 'Bônus (Agendado / Adiantamento)'
                 },
@@ -397,7 +397,7 @@ const CURRICULUM_MODULES = [
                     id: 'm9a2',
                     title: 'Construir atração contínua em vez de conquistar e relaxar',
                     duration: '14 min',
-                    desc: 'Conquista não é ponto de chegada. Como continuar sendo o homem que ela quer escolher todos os dias.',
+                    desc: 'Conquista não é ponto de chegada. Como continuar sendo alguém que a outra pessoa escolhe todos os dias.',
                     releaseStatus: 'agendado',
                     releaseLabel: 'Bônus (Agendado / Adiantamento)'
                 },
@@ -433,7 +433,7 @@ const CURRICULUM_MODULES = [
             lessons: [
                 {
                     id: 'm10a1',
-                    title: 'Propósito e direção: o que faz um homem ser interessante de verdade',
+                    title: 'Propósito e direção: o que faz alguém ser interessante de verdade',
                     duration: '17 min',
                     desc: 'Direção é mais atraente que beleza. Como ter clareza do que quer e deixar isso aparecer sem discurso.',
                     releaseStatus: 'agendado',
