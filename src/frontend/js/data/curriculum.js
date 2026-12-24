@@ -520,17 +520,18 @@
             title: 'Módulo Bônus 6 — Chegar em Homens: Abordagem, Leitura e Convite',
             instructorId: 'joao-marcelo',
             releaseStatus: 'agendado',
-            releaseLabel: 'Bônus · Agendado (ou Adiantamento)',
+            releaseLabel: 'Bônus · Em produção (aulas em breve)',
             isBonus: true,
             planRequirement: 'Liberado no cronograma, Plano Avançado (Pro) ou Adiantamento',
             scheduledDay: 42,
             advancePrice: 10,
+            emProducao: true,
             lessons: [
                 {
                     id: 'm11a1',
                     title: 'Como homens demonstram interesse: os sinais que quase ninguém lê',
                     duration: '15 min',
-                    desc: 'Olhar que volta, corpo que se orienta para você, tempo de conversa e disposição para estar perto. Sinais de abertura — e os de recuo.',
+                    desc: 'Olhar que volta, corpo que se orienta para você, tempo de conversa e disposição para estar perto. Sinais de abertura — e os de recuo. (Aula em produção.)',
                     releaseStatus: 'agendado',
                     releaseLabel: 'Bônus (Agendado / Adiantamento)'
                 },
@@ -538,7 +539,7 @@
                     id: 'm11a2',
                     title: 'Abrir conversa por interesse real, não por aparência',
                     duration: '14 min',
-                    desc: 'Perguntar sobre algo que ele faz funciona melhor do que elogiar o corpo. Curiosidade é a abertura mais difícil de recusar.',
+                    desc: 'Perguntar sobre algo que ele faz funciona melhor do que elogiar o corpo. Curiosidade é a abertura mais difícil de recusar. (Aula em produção.)',
                     releaseStatus: 'agendado',
                     releaseLabel: 'Bônus (Agendado / Adiantamento)'
                 },
@@ -546,7 +547,7 @@
                     id: 'm11a3',
                     title: 'Elogio concreto, provocação leve e o ritmo da conversa',
                     duration: '16 min',
-                    desc: 'Elogio específico vale mais que generalidade. Humor sem alvo, provocação afetuosa e o limite exato entre seduzir e constranger.',
+                    desc: 'Elogio específico vale mais que generalidade. Humor sem alvo, provocação afetuosa e o limite exato entre seduzir e constranger. (Aula em produção.)',
                     releaseStatus: 'agendado',
                     releaseLabel: 'Bônus (Agendado / Adiantamento)'
                 },
@@ -554,7 +555,7 @@
                     id: 'm11a4',
                     title: 'O convite indireto e o recuo elegante',
                     duration: '15 min',
-                    desc: 'Como convidar sem pressão ("vou à feira X, você iria?") e como sair bem quando não há química. Rejeição com classe sustenta reputação.',
+                    desc: 'Como convidar sem pressão ("vou à feira X, você iria?") e como sair bem quando não há química. Rejeição com classe sustenta reputação. (Aula em produção.)',
                     releaseStatus: 'agendado',
                     releaseLabel: 'Bônus (Agendado / Adiantamento)'
                 }
